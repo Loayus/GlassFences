@@ -91,6 +91,21 @@ public class GlassPaletteTests
 
         var colors = GlassPalette.Compute(DarkTheme, Color.FromRgb(10, 10, 10), tint, 0.5);
 
-        Assert.Equal(Color.FromArgb(128, 30, 90, 200), colors.Fill);
+        var darkGlass = Color.FromRgb(0x1C, 0x1C, 0x22);
+        var expected = ContrastHelper.Blend(tint, GlassPalette.CustomTintStrength, darkGlass);
+        Assert.Equal(Color.FromArgb(128, expected.R, expected.G, expected.B), colors.Fill);
+    }
+
+    [Fact]
+    public void Compute_CustomTint_KeepsTheLightOrDarkGlass()
+    {
+        var tint = Color.FromRgb(191, 90, 242);
+        var wallpaper = Color.FromRgb(128, 128, 128);
+
+        var light = GlassPalette.Compute(LightTheme, wallpaper, tint, 0.5);
+        var dark = GlassPalette.Compute(DarkTheme, wallpaper, tint, 0.5);
+
+        Assert.True(ContrastHelper.GetRelativeLuminance(light.Fill) > ContrastHelper.GetRelativeLuminance(dark.Fill));
+        Assert.True(light.Fill.B > light.Fill.G && dark.Fill.B > dark.Fill.G, "The hue of the tint is kept");
     }
 }

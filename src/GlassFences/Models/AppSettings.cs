@@ -23,4 +23,16 @@ public sealed class AppSettings
 
     /// <summary>Distance at which an edge is attracted, in device independent pixels.</summary>
     public int SnapDistance { get; set; } = 14;
+
+    /// <summary>Light or dark glass; <see cref="AppearanceMode.System"/> follows the Windows theme.</summary>
+    public AppearanceMode Appearance { get; set; } = AppearanceMode.System;
+
+    /// <summary>
+    /// Tint of the glass: <c>accent</c> for the Windows accent colour, a <c>#RRGGBB</c> colour, or null for the
+    /// neutral tint of the theme.
+    /// </summary>
+    public string? GlassTint { get; set; }
+
+    /// <summary>Opacity of the tint, from 0 to 1, or null for the default of the theme.</summary>
+    public double? GlassOpacity { get; set; }
 }

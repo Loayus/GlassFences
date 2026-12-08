@@ -41,7 +41,7 @@ internal partial class FenceWindow
     {
         var glass = _host.Glass;
         var backdrop = glass.Backdrop;
-        var colors = GlassPalette.Compute(glass.Theme, backdrop?.GetAverageColor(GetGlassBounds()));
+        var colors = GlassPalette.Compute(glass.Theme, backdrop?.GetAverageColor(GetGlassBounds()), glass.TintColor, glass.Style.Opacity);
 
         _isBackdropShown = colors.IsBackdropVisible && backdrop is not null;
         if (_isBackdropShown)

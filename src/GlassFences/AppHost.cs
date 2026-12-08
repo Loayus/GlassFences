@@ -84,6 +84,7 @@ internal sealed class AppHost : IDisposable
     {
         ApplyStartupRegistration(isUserChange: false);
         ApplyDesktopMenuRegistration();
+        _glass.SetStyle(GlassStyle.FromSettings(_config.Settings));
         _glass.Start();
         ApplyThemeResources(_glass.Theme);
         if (!_paths.IsCustomConfigDirectory)

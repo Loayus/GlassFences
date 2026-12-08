@@ -9,9 +9,19 @@ namespace GlassFences.Glass;
 /// </summary>
 internal static class ThemeResources
 {
+    private const string CurrentThemeKey = "Theme.Current";
+
+    /// <summary>
+    /// Returns the theme last applied to <paramref name="resources"/> (the user's light or dark choice included),
+    /// or the Windows theme before the first call to <see cref="Apply"/>.
+    /// </summary>
+    public static GlassTheme GetCurrent(ResourceDictionary resources) => resources[CurrentThemeKey] as GlassTheme ?? ThemeService.Read();
+
     /// <summary>Writes the brushes of <paramref name="theme"/> into <paramref name="resources"/>.</summary>
     public static void Apply(ResourceDictionary resources, GlassTheme theme)
     {
+        // Windows created later (dialogs) read it to match their title bar and backdrop.
+        resources[CurrentThemeKey] = theme;
         if (theme.IsHighContrast)
         {
             ApplyHighContrast(resources);

@@ -22,7 +22,7 @@ public partial class TextInputDialog : Window
         PromptText.Text = prompt;
         InputBox.Text = initialText;
         ConfirmButton.Content = confirmText;
-        SourceInitialized += (_, _) => WindowBackdrop.TryApply(this, ThemeService.Read());
+        SourceInitialized += (_, _) => WindowBackdrop.TryApply(this, ThemeResources.GetCurrent(Application.Current.Resources));
         Loaded += (_, _) =>
         {
             Activate();

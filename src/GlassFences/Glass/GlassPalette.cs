@@ -18,6 +18,12 @@ internal static class GlassPalette
     /// <summary>Highest opacity the automatic contrast correction may reach.</summary>
     public const double MaximumAutomaticOpacity = 0.85;
 
+    /// <summary>
+    /// Share of a custom tint in the glass colour; the rest is the light or dark glass of the theme, so that a
+    /// tinted glass still looks light in the light theme and dark in the dark theme.
+    /// </summary>
+    public const double CustomTintStrength = 0.6;
+
     private const double OpacityStep = 0.03;
 
     /// <summary>Text colour used on dark surfaces.</summary>
@@ -44,7 +50,8 @@ internal static class GlassPalette
         }
 
         bool isBackdropVisible = theme.IsTransparencyEnabled && averageBackdrop is not null;
-        Color tint = customTint ?? (theme.IsLight ? LightTint : DarkTint);
+        Color themeTint = theme.IsLight ? LightTint : DarkTint;
+        Color tint = customTint is { } custom ? ContrastHelper.Blend(custom, CustomTintStrength, themeTint) : themeTint;
         Color surface;
         Color fill;
 
