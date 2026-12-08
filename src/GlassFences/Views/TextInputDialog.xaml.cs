@@ -1,4 +1,5 @@
 using System.Windows;
+using GlassFences.Glass;
 using GlassFences.Interop;
 
 namespace GlassFences.Views;
@@ -21,6 +22,7 @@ public partial class TextInputDialog : Window
         PromptText.Text = prompt;
         InputBox.Text = initialText;
         ConfirmButton.Content = confirmText;
+        SourceInitialized += (_, _) => WindowBackdrop.TryApply(this, ThemeService.Read());
         Loaded += (_, _) =>
         {
             Activate();
