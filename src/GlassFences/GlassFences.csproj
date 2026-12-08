@@ -9,6 +9,7 @@
     <RootNamespace>GlassFences</RootNamespace>
     <AssemblyName>GlassFences</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\GlassFences.ico</ApplicationIcon>
     <Version>1.0.0</Version>
     <Product>GlassFences</Product>
     <Description>Organiseur de bureau pour Windows au style Liquid Glass</Description>
@@ -27,6 +28,11 @@
     <InternalsVisibleTo Include="GlassFences.Tests" />
     <!-- WPF projects drop System.IO from the implicit usings to avoid the clash with System.Windows.Shapes.Path -->
     <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Also embedded as a WPF resource for the windows and the notification area icon -->
+    <Resource Include="Assets\GlassFences.ico" />
   </ItemGroup>
 
   <ItemGroup>
