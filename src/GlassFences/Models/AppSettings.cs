@@ -6,6 +6,9 @@ public sealed class AppSettings
     /// <summary>Folder in which new fences create their own folder. Null means the default location.</summary>
     public string? FencesRootFolder { get; set; }
 
+    /// <summary>Whether "Nouvelle fence" is added to the right-click menu of the desktop.</summary>
+    public bool IsDesktopMenuEnabled { get; set; } = true;
+
     /// <summary>Whether fences are attracted by the grid, the screen edges and the other fences.</summary>
     public bool IsSnappingEnabled { get; set; } = true;
 

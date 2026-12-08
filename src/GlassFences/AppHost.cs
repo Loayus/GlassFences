@@ -1,4 +1,6 @@
+using System.Security;
 using System.Windows.Threading;
+using GlassFences.Interop;
 using GlassFences.Models;
 using GlassFences.Services;
 
@@ -10,6 +12,7 @@ internal sealed class AppHost : IDisposable
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(400);
     private static readonly TimeSpan DesktopCheckInterval = TimeSpan.FromSeconds(3);
 
+    private readonly AppPaths _paths;
     private readonly ConfigService _configService;
     private readonly AppConfig _config;
     private readonly DesktopAttacher _attacher = new();
@@ -22,6 +25,7 @@ internal sealed class AppHost : IDisposable
 
     public AppHost(AppPaths paths, string messageWindowTitle)
     {
+        _paths = paths;
         _configService = new ConfigService(paths.ConfigFilePath);
         _config = _configService.Load();
 
@@ -42,6 +46,7 @@ internal sealed class AppHost : IDisposable
     /// <summary>Shows the fences and runs the optional start-up command.</summary>
     public void Start(string? command)
     {
+        ApplyDesktopMenuRegistration();
         _fenceManager.OpenAll();
         _desktopCheckTimer.Start();
         if (command is not null)
@@ -83,6 +88,36 @@ internal sealed class AppHost : IDisposable
 
     private void HandleCommand(string command)
     {
-        // Commands are wired as features are added (for example "new-fence").
+        if (command == CommandLineOptions.NewFenceCommand)
+        {
+            User32.GetCursorPos(out var cursor);
+            _fenceManager.CreateFence(cursor);
+        }
+    }
+
+    /// <summary>Adds or removes the desktop menu entry to match the settings.</summary>
+    private void ApplyDesktopMenuRegistration()
+    {
+        // Test instances (custom configuration folder) must not touch the user's real desktop menu.
+        if (_paths.IsCustomConfigDirectory || Environment.ProcessPath is not { } executablePath)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_config.Settings.IsDesktopMenuEnabled)
+            {
+                DesktopContextMenuRegistration.Register(executablePath);
+            }
+            else
+            {
+                DesktopContextMenuRegistration.Unregister();
+            }
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or SecurityException or IOException)
+        {
+            ErrorLog.Write("Updating the desktop context menu", exception);
+        }
     }
 }
