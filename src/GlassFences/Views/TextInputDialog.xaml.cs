@@ -41,7 +41,18 @@ public partial class TextInputDialog : Window
         var monitor = Services.MonitorService.GetMonitorForPoint(cursor.X, cursor.Y);
         Left = cursor.X / monitor.DpiScale - 40;
         Top = cursor.Y / monitor.DpiScale - 20;
+
+        // Opened from the notification area or a screen edge, the dialog would extend past the work area.
+        Loaded += (_, _) => KeepInside(monitor.WorkArea, monitor.DpiScale);
         return ShowDialog() == true ? Value : null;
+    }
+
+    private void KeepInside(Models.PixelRect workArea, double dpiScale)
+    {
+        double right = workArea.Right / dpiScale - ActualWidth;
+        double bottom = workArea.Bottom / dpiScale - ActualHeight;
+        Left = Math.Max(workArea.X / dpiScale, Math.Min(Left, right));
+        Top = Math.Max(workArea.Y / dpiScale, Math.Min(Top, bottom));
     }
 
     private void OnConfirmClick(object sender, RoutedEventArgs e)
