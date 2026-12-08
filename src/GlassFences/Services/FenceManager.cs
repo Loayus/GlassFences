@@ -1,7 +1,10 @@
+using System.Windows;
 using System.Windows.Threading;
+using GlassFences.Interop;
 using GlassFences.Models;
 using GlassFences.ViewModels;
 using GlassFences.Views;
+using Microsoft.Win32;
 
 namespace GlassFences.Services;
 
@@ -65,7 +68,7 @@ internal sealed class FenceManager : IFenceHost, IDisposable
         _windows.Clear();
     }
 
-    private void Open(FenceConfig fence)
+    private FenceWindow Open(FenceConfig fence)
     {
         var viewModel = new FenceViewModel(fence, _iconLoader);
         var window = new FenceWindow(viewModel, this);
@@ -79,6 +82,7 @@ internal sealed class FenceManager : IFenceHost, IDisposable
         window.Closed += (_, _) => OnWindowClosed(fence, window, hwnd);
         _windows[fence.Id] = window;
         viewModel.Start();
+        return window;
     }
 
     private void OnWindowClosed(FenceConfig fence, FenceWindow window, nint hwnd)
@@ -101,6 +105,154 @@ internal sealed class FenceManager : IFenceHost, IDisposable
                 }
             });
         }
+    }
+
+
+    /// <inheritdoc />
+    public void CreateFence(NativePoint? location)
+    {
+        string root = _config.Settings.FencesRootFolder ?? AppPaths.DefaultFencesRoot;
+        string title = FenceNaming.GetUniqueTitle(_config.Fences.Select(fence => fence.Title));
+        string folder = FenceNaming.GetAvailablePath(root, FenceNaming.ToFolderName(title), Directory.Exists);
+        try
+        {
+            Directory.CreateDirectory(folder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            ErrorLog.Write($"Creating fence folder '{folder}'", exception);
+            MessageBox.Show($"Impossible de créer le dossier de la fence :\n{folder}\n\n{exception.Message}",
+                "GlassFences", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        AddFence(title, folder, location).BeginTitleEdit();
+    }
+
+    /// <inheritdoc />
+    public void CreateFenceFromFolder(NativePoint? location)
+    {
+        string? folder = PickFolder("Choisir le dossier à afficher dans la nouvelle fence", null);
+        if (folder is not null)
+        {
+            AddFence(Path.GetFileName(folder) is { Length: > 0 } name ? name : folder, folder, location);
+        }
+    }
+
+    /// <inheritdoc />
+    public void RenameFence(Guid fenceId, string title)
+    {
+        if (!_windows.TryGetValue(fenceId, out var window) || string.IsNullOrWhiteSpace(title))
+        {
+            return;
+        }
+
+        var viewModel = window.ViewModel;
+        string previousTitle = viewModel.Title;
+        viewModel.Title = title.Trim();
+        TryRenameManagedFolder(viewModel, previousTitle);
+        _requestSave();
+    }
+
+    /// <inheritdoc />
+    public void ChangeFenceFolder(Guid fenceId)
+    {
+        if (_windows.TryGetValue(fenceId, out var window)
+            && PickFolder($"Choisir le dossier affiché par « {window.ViewModel.Title} »", window.ViewModel.FolderPath) is { } folder)
+        {
+            window.ViewModel.ChangeFolder(folder);
+            _requestSave();
+        }
+    }
+
+    /// <inheritdoc />
+    public void DeleteFence(Guid fenceId)
+    {
+        var fence = _config.Fences.FirstOrDefault(candidate => candidate.Id == fenceId);
+        if (fence is null)
+        {
+            return;
+        }
+
+        var answer = MessageBox.Show(
+            $"Supprimer la fence « {fence.Title} » ?\n\nLe dossier « {fence.FolderPath} » et son contenu ne sont pas supprimés.",
+            "GlassFences", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        _config.Fences.Remove(fence);
+        foreach (var layout in _config.Layouts.Values)
+        {
+            layout.FenceBounds.Remove(fenceId);
+        }
+
+        if (_windows.Remove(fenceId, out var window))
+        {
+            window.Close();
+        }
+
+        _requestSave();
+    }
+
+    private FenceWindow AddFence(string title, string folder, NativePoint? location)
+    {
+        var fence = new FenceConfig { Title = title, FolderPath = folder };
+        _config.Fences.Add(fence);
+        GetOrCreateLayout(CurrentLayoutKey).FenceBounds[fence.Id] = location is { } point
+            ? CreateBoundsAround(point)
+            : CreateDefaultBounds(_config.Fences.Count - 1);
+        _requestSave();
+        return Open(fence);
+    }
+
+    private static PixelRect CreateBoundsAround(NativePoint point)
+    {
+        var monitor = MonitorService.GetMonitorForPoint(point.X, point.Y);
+        int width = (int)(DefaultWidthDip * monitor.DpiScale);
+        int height = (int)(DefaultHeightDip * monitor.DpiScale);
+        return new PixelRect(point.X - width / 2, point.Y - 20, width, height).ClampInto(monitor.WorkArea);
+    }
+
+    /// <summary>Keeps the folder name in step with the title, only for a folder this application created.</summary>
+    private void TryRenameManagedFolder(FenceViewModel viewModel, string previousTitle)
+    {
+        string root = _config.Settings.FencesRootFolder ?? AppPaths.DefaultFencesRoot;
+        string folder = viewModel.FolderPath;
+        if (!string.Equals(Path.GetDirectoryName(folder), Path.TrimEndingDirectorySeparator(root), StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(Path.GetFileName(folder), FenceNaming.ToFolderName(previousTitle), StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string target = Path.Combine(root, FenceNaming.ToFolderName(viewModel.Title));
+        if (string.Equals(target, folder, StringComparison.OrdinalIgnoreCase) || Directory.Exists(target) || File.Exists(target))
+        {
+            return;
+        }
+
+        try
+        {
+            // A rename inside the same parent folder: atomic, no file is copied or deleted.
+            Directory.Move(folder, target);
+            viewModel.ChangeFolder(target);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            ErrorLog.Write($"Renaming fence folder '{folder}'", exception);
+        }
+    }
+
+    private static string? PickFolder(string title, string? initialFolder)
+    {
+        var dialog = new OpenFolderDialog { Title = title, Multiselect = false };
+        if (initialFolder is not null && Directory.Exists(initialFolder))
+        {
+            dialog.InitialDirectory = initialFolder;
+        }
+
+        return dialog.ShowDialog() == true ? dialog.FolderName : null;
     }
 
     private PixelRect GetBounds(FenceConfig fence)

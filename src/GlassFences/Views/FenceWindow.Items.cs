@@ -75,6 +75,13 @@ internal partial class FenceWindow
         var item = FindItem(e.OriginalSource);
         if (item is null)
         {
+            if (!IsInside<ScrollBar>(e.OriginalSource))
+            {
+                ViewModel.ClearSelection();
+                ShowFenceMenu();
+                e.Handled = true;
+            }
+
             return;
         }
 

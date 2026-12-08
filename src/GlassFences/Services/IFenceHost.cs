@@ -1,3 +1,4 @@
+using GlassFences.Interop;
 using GlassFences.Models;
 
 namespace GlassFences.Services;
@@ -13,4 +14,19 @@ internal interface IFenceHost
 
     /// <summary>Called when the user finished moving or resizing a fence.</summary>
     void CommitBounds(Guid fenceId, PixelRect bounds);
+
+    /// <summary>Creates a fence with its own new folder, centered on <paramref name="location"/> when given.</summary>
+    void CreateFence(NativePoint? location);
+
+    /// <summary>Lets the user pick an existing folder and creates a fence showing it.</summary>
+    void CreateFenceFromFolder(NativePoint? location);
+
+    /// <summary>Renames a fence (and its folder when the folder was created by the application and still matches).</summary>
+    void RenameFence(Guid fenceId, string title);
+
+    /// <summary>Lets the user pick another folder for the fence.</summary>
+    void ChangeFenceFolder(Guid fenceId);
+
+    /// <summary>Removes the fence after confirmation. Its folder and files are never deleted.</summary>
+    void DeleteFence(Guid fenceId);
 }

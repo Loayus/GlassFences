@@ -41,17 +41,36 @@
 
                 <Border x:Name="TitleBar"
                         Background="Transparent"
-                        MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown">
-                    <TextBlock x:Name="TitleText"
-                               Text="{Binding Title}"
-                               Margin="24,0"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis"
-                               FontFamily="Segoe UI Variable Display, Segoe UI"
-                               FontWeight="SemiBold"
-                               FontSize="13"
-                               Foreground="White" />
+                        MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown"
+                        MouseRightButtonUp="OnTitleBarMouseRightButtonUp">
+                    <Grid>
+                        <TextBlock x:Name="TitleText"
+                                   Text="{Binding Title}"
+                                   Margin="24,0"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   FontFamily="Segoe UI Variable Display, Segoe UI"
+                                   FontWeight="SemiBold"
+                                   FontSize="13"
+                                   Foreground="White" />
+                        <TextBox x:Name="TitleEditor"
+                                 Margin="40,6"
+                                 Padding="6,1"
+                                 Visibility="Collapsed"
+                                 HorizontalContentAlignment="Center"
+                                 VerticalContentAlignment="Center"
+                                 FontFamily="Segoe UI Variable Display, Segoe UI"
+                                 FontWeight="SemiBold"
+                                 FontSize="13"
+                                 Foreground="White"
+                                 CaretBrush="White"
+                                 Background="#33000000"
+                                 BorderBrush="#80FFFFFF"
+                                 BorderThickness="1"
+                                 KeyDown="OnTitleEditorKeyDown"
+                                 LostKeyboardFocus="OnTitleEditorLostKeyboardFocus" />
+                    </Grid>
                 </Border>
 
                 <Grid x:Name="ContentHost" Grid.Row="1">
