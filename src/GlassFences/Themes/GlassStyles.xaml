@@ -58,30 +58,65 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="MenuItem">
-                    <Border x:Name="ItemBorder" Padding="10,6" CornerRadius="6" Background="Transparent">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1"
-                                       Margin="24,0,0,0"
-                                       VerticalAlignment="Center"
-                                       Text="{TemplateBinding InputGestureText}"
-                                       Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
-                            <!-- Trailing check mark, as in iOS menus -->
-                            <TextBlock x:Name="CheckMark"
-                                       Grid.Column="1"
-                                       Margin="24,0,0,0"
-                                       VerticalAlignment="Center"
-                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                       FontSize="12"
-                                       Text="&#xE73E;"
-                                       Visibility="Collapsed" />
-                        </Grid>
-                    </Border>
+                    <Grid>
+                        <Border x:Name="ItemBorder" Padding="10,6" CornerRadius="6" Background="Transparent">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1"
+                                           Margin="24,0,0,0"
+                                           VerticalAlignment="Center"
+                                           Text="{TemplateBinding InputGestureText}"
+                                           Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
+                                <!-- Trailing check mark, as in iOS menus -->
+                                <TextBlock x:Name="CheckMark"
+                                           Grid.Column="1"
+                                           Margin="24,0,0,0"
+                                           VerticalAlignment="Center"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="12"
+                                           Text="&#xE73E;"
+                                           Visibility="Collapsed" />
+                                <TextBlock x:Name="SubmenuArrow"
+                                           Grid.Column="1"
+                                           Margin="24,0,0,0"
+                                           VerticalAlignment="Center"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           FontSize="10"
+                                           Text="&#xE76C;"
+                                           Foreground="{DynamicResource Theme.SecondaryForegroundBrush}"
+                                           Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Submenu: the same glass surface as the menu, overlapping its edge slightly -->
+                        <Popup x:Name="PART_Popup"
+                               Placement="Right"
+                               HorizontalOffset="-6"
+                               VerticalOffset="-10"
+                               IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                               AllowsTransparency="True"
+                               Focusable="False"
+                               PopupAnimation="Fade">
+                            <Border Margin="10,6,10,14"
+                                    Padding="4"
+                                    MinWidth="180"
+                                    CornerRadius="10"
+                                    Background="{DynamicResource Theme.SurfaceBrush}"
+                                    BorderBrush="{DynamicResource Theme.BorderBrush}"
+                                    BorderThickness="1"
+                                    Effect="{StaticResource Theme.PopupShadow}">
+                                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                            </Border>
+                        </Popup>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="SubmenuArrow" Property="Visibility" Value="Visible" />
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
                         </Trigger>
