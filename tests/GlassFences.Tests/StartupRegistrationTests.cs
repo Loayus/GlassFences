@@ -10,7 +10,9 @@ public sealed class StartupRegistrationTests : IDisposable
     private const string ApprovedKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     private const string ExecutablePath = @"C:\Outils\GlassFences\GlassFences.exe";
 
-    private readonly string _rootPath = $@"Software\GlassFences.Tests\{Guid.NewGuid():N}";
+    private const string TestsKeyPath = @"Software\GlassFences.Tests";
+
+    private readonly string _rootPath = $@"{TestsKeyPath}\{Guid.NewGuid():N}";
     private readonly RegistryKey _root;
     private readonly StartupRegistration _registration;
 
@@ -24,6 +26,21 @@ public sealed class StartupRegistrationTests : IDisposable
     {
         _root.Dispose();
         Registry.CurrentUser.DeleteSubKeyTree(_rootPath, throwOnMissingSubKey: false);
+
+        // Other test classes may be using the shared parent at the same time: remove it only once it is empty.
+        using var testsKey = Registry.CurrentUser.OpenSubKey(TestsKeyPath);
+        if (testsKey is { SubKeyCount: 0, ValueCount: 0 })
+        {
+            testsKey.Dispose();
+            try
+            {
+                Registry.CurrentUser.DeleteSubKey(TestsKeyPath, throwOnMissingSubKey: false);
+            }
+            catch (InvalidOperationException)
+            {
+                // Another test created a subkey in the meantime; it will remove the parent itself.
+            }
+        }
     }
 
     [Fact]
