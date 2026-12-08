@@ -28,6 +28,7 @@ internal partial class FenceWindow : Window
         DataContext = viewModel;
         InitializeComponent();
         ShadowMarginHost.Margin = new Thickness(ShadowMarginDip);
+        InitializeGlass();
         SourceInitialized += OnSourceInitialized;
         DpiChanged += OnWindowDpiChanged;
     }
@@ -56,6 +57,8 @@ internal partial class FenceWindow : Window
         {
             SetWindowRect(hwnd, ToWindowRect(glassBounds, CurrentDpiScale));
         }
+
+        ApplyGlassColors();
     }
 
     /// <summary>Returns the bounds of the glass surface in physical screen pixels.</summary>
@@ -90,6 +93,7 @@ internal partial class FenceWindow : Window
     {
         DesktopAttacher.SendToBottom(Handle);
         _host.CommitBounds(ViewModel.Id, GetGlassBounds());
+        ApplyGlassColors();
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)

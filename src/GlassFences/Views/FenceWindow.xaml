@@ -12,32 +12,47 @@
         UseLayoutRounding="True"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         Width="320" Height="240">
+    <Window.Resources>
+        <!-- Placeholders until the colours computed for this fence are applied (see FenceWindow.Glass.cs) -->
+        <SolidColorBrush x:Key="Glass.BaseBrush" Color="#FF2B2B30" />
+        <SolidColorBrush x:Key="Glass.FillBrush" Color="Transparent" />
+        <SolidColorBrush x:Key="Glass.SpecularBrush" Color="Transparent" />
+        <SolidColorBrush x:Key="Glass.RimBrush" Color="#40FFFFFF" />
+        <SolidColorBrush x:Key="Glass.ForegroundBrush" Color="White" />
+        <SolidColorBrush x:Key="Glass.SecondaryForegroundBrush" Color="#CCFFFFFF" />
+        <SolidColorBrush x:Key="Glass.HoverBrush" Color="#1FFFFFFF" />
+        <SolidColorBrush x:Key="Glass.SelectionBrush" Color="#3DFFFFFF" />
+        <SolidColorBrush x:Key="Glass.SelectionBorderBrush" Color="#59FFFFFF" />
+    </Window.Resources>
+
     <Grid x:Name="ShadowMarginHost">
+        <!-- Frosted wallpaper (or opaque surface) casting the soft shadow -->
+        <Border x:Name="BackdropLayer"
+                CornerRadius="22"
+                Background="{DynamicResource Glass.BaseBrush}"
+                IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="30" ShadowDepth="4" Direction="270" Opacity="0.2" Color="Black" />
+            </Border.Effect>
+        </Border>
+
+        <!-- Tint; it also receives the mouse and the drops for the whole surface -->
         <Border x:Name="GlassBorder"
                 CornerRadius="22"
-                Background="#66FFFFFF"
+                Background="{DynamicResource Glass.FillBrush}"
                 AllowDrop="True"
                 DragEnter="OnGlassDragOver"
                 DragOver="OnGlassDragOver"
                 DragLeave="OnGlassDragLeave"
                 Drop="OnGlassDrop">
-            <Border.Style>
-                <Style TargetType="Border">
-                    <Setter Property="BorderBrush" Value="#66FFFFFF" />
-                    <Setter Property="BorderThickness" Value="1" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
-                            <Setter Property="BorderBrush" Value="#F2FFFFFF" />
-                            <Setter Property="BorderThickness" Value="2" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Style>
-            <Grid>
+            <Grid x:Name="GlassContent">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="38" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
+
+                <!-- Specular highlight: light falling on the top of the glass -->
+                <Border Grid.RowSpan="2" Background="{DynamicResource Glass.SpecularBrush}" IsHitTestVisible="False" />
 
                 <Border x:Name="TitleBar"
                         Background="Transparent"
@@ -53,7 +68,7 @@
                                    FontFamily="Segoe UI Variable Display, Segoe UI"
                                    FontWeight="SemiBold"
                                    FontSize="13"
-                                   Foreground="White" />
+                                   Foreground="{DynamicResource Glass.ForegroundBrush}" />
                         <TextBox x:Name="TitleEditor"
                                  Margin="40,6"
                                  Padding="6,1"
@@ -63,10 +78,10 @@
                                  FontFamily="Segoe UI Variable Display, Segoe UI"
                                  FontWeight="SemiBold"
                                  FontSize="13"
-                                 Foreground="White"
-                                 CaretBrush="White"
-                                 Background="#33000000"
-                                 BorderBrush="#80FFFFFF"
+                                 Foreground="{DynamicResource Glass.ForegroundBrush}"
+                                 CaretBrush="{DynamicResource Glass.ForegroundBrush}"
+                                 Background="{DynamicResource Glass.SelectionBrush}"
+                                 BorderBrush="{DynamicResource Glass.SelectionBorderBrush}"
                                  BorderThickness="1"
                                  KeyDown="OnTitleEditorKeyDown"
                                  LostKeyboardFocus="OnTitleEditorLostKeyboardFocus" />
@@ -112,7 +127,7 @@
                                                            Margin="0,4,0,0"
                                                            MaxHeight="32"
                                                            FontSize="12"
-                                                           Foreground="White"
+                                                           Foreground="{DynamicResource Glass.ForegroundBrush}"
                                                            TextAlignment="Center"
                                                            TextWrapping="Wrap"
                                                            TextTrimming="CharacterEllipsis" />
@@ -120,11 +135,11 @@
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <Trigger SourceName="ItemBorder" Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="ItemBorder" Property="Background" Value="#1AFFFFFF" />
+                                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Glass.HoverBrush}" />
                                             </Trigger>
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                <Setter TargetName="ItemBorder" Property="Background" Value="#33FFFFFF" />
-                                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#59FFFFFF" />
+                                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Glass.SelectionBrush}" />
+                                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Glass.SelectionBorderBrush}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
@@ -136,7 +151,7 @@
                                        Margin="0,6,0,0"
                                        HorizontalAlignment="Center"
                                        FontSize="11"
-                                       Foreground="#CCFFFFFF" />
+                                       Foreground="{DynamicResource Glass.SecondaryForegroundBrush}" />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -148,10 +163,33 @@
                                TextAlignment="Center"
                                TextWrapping="Wrap"
                                FontSize="12"
-                               Foreground="#CCFFFFFF"
+                               Foreground="{DynamicResource Glass.SecondaryForegroundBrush}"
                                IsHitTestVisible="False" />
                 </Grid>
             </Grid>
+        </Border>
+
+        <!-- 1 px rim, brighter at the top left, drawn over the content -->
+        <Border CornerRadius="22"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource Glass.RimBrush}"
+                IsHitTestVisible="False" />
+
+        <!-- Highlight shown while files are dragged over the fence -->
+        <Border CornerRadius="22"
+                BorderThickness="2"
+                BorderBrush="{DynamicResource Glass.ForegroundBrush}"
+                IsHitTestVisible="False">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Opacity" Value="0" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+                            <Setter Property="Opacity" Value="0.85" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
         </Border>
 
         <!-- Invisible resize handles along the inner edge of the glass -->

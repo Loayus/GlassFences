@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using GlassFences.Glass;
 using GlassFences.Interop;
 using GlassFences.Models;
 using GlassFences.ViewModels;
@@ -22,18 +23,23 @@ internal sealed class FenceManager : IFenceHost, IDisposable
     private readonly Dictionary<Guid, FenceWindow> _windows = new();
     private bool _isDisposing;
 
-    public FenceManager(AppConfig config, DesktopAttacher attacher, IIconLoader iconLoader, ShellContextMenu shellMenu, Action requestSave)
+    public FenceManager(
+        AppConfig config, DesktopAttacher attacher, IIconLoader iconLoader, ShellContextMenu shellMenu, GlassEnvironment glass, Action requestSave)
     {
         _config = config;
         _attacher = attacher;
         _iconLoader = iconLoader;
         ShellMenu = shellMenu;
+        Glass = glass;
         _requestSave = requestSave;
         CurrentLayoutKey = ScreenLayoutKey.Compute(MonitorService.GetMonitors());
     }
 
     /// <inheritdoc />
     public ShellContextMenu ShellMenu { get; }
+
+    /// <inheritdoc />
+    public GlassEnvironment Glass { get; }
 
     /// <summary>Key of the screen configuration whose layout is currently applied.</summary>
     public string CurrentLayoutKey { get; private set; }

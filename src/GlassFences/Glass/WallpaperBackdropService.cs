@@ -30,10 +30,23 @@ internal sealed class WallpaperBackdropService : IDisposable
     /// <summary>Raised on the UI thread when <see cref="Current"/> changes.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>Builds the first backdrop and starts watching for changes.</summary>
+    /// <summary>
+    /// Builds the first backdrop synchronously, so that fences appear directly as glass instead of flashing an opaque
+    /// surface first, then starts watching for changes.
+    /// </summary>
     public void Start()
     {
-        RefreshIfChanged();
+        try
+        {
+            var request = CreateRequest();
+            _signature = request.Signature;
+            Current = WallpaperBackdropBuilder.Build(request.Info, request.VirtualBounds, request.DpiScale);
+        }
+        catch (Exception exception)
+        {
+            ErrorLog.Write("Building the wallpaper backdrop", exception);
+        }
+
         _checkTimer.Start();
     }
 
@@ -54,20 +67,15 @@ internal sealed class WallpaperBackdropService : IDisposable
     {
         try
         {
-            var info = WallpaperInfoReader.Read();
-            var monitors = MonitorService.GetMonitors();
-            var virtualBounds = monitors.Select(monitor => monitor.Bounds).Aggregate((first, second) => first.Union(second));
-            double dpiScale = monitors[0].DpiScale;
-
-            string signature = $"{info.GetSignature()}|{virtualBounds}|{dpiScale}";
-            if (signature == _signature)
+            var request = CreateRequest();
+            if (request.Signature == _signature)
             {
                 return;
             }
 
-            _signature = signature;
+            _signature = request.Signature;
             int generation = ++_generation;
-            var backdrop = await Task.Run(() => WallpaperBackdropBuilder.Build(info, virtualBounds, dpiScale));
+            var backdrop = await Task.Run(() => WallpaperBackdropBuilder.Build(request.Info, request.VirtualBounds, request.DpiScale));
 
             // A newer request may have completed meanwhile; only the latest one wins.
             if (generation != _generation || _isDisposed)
@@ -85,4 +93,15 @@ internal sealed class WallpaperBackdropService : IDisposable
             ErrorLog.Write("Building the wallpaper backdrop", exception);
         }
     }
+
+    private static BuildRequest CreateRequest()
+    {
+        var info = WallpaperInfoReader.Read();
+        var monitors = MonitorService.GetMonitors();
+        var virtualBounds = monitors.Select(monitor => monitor.Bounds).Aggregate((first, second) => first.Union(second));
+        double dpiScale = monitors[0].DpiScale;
+        return new BuildRequest(info, virtualBounds, dpiScale, $"{info.GetSignature()}|{virtualBounds}|{dpiScale}");
+    }
+
+    private sealed record BuildRequest(WallpaperInfo Info, PixelRect VirtualBounds, double DpiScale, string Signature);
 }

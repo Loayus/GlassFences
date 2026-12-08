@@ -1,3 +1,4 @@
+using GlassFences.Glass;
 using GlassFences.Interop;
 using GlassFences.Models;
 
@@ -8,6 +9,9 @@ internal interface IFenceHost
 {
     /// <summary>Shared Explorer context menu.</summary>
     ShellContextMenu ShellMenu { get; }
+
+    /// <summary>Wallpaper backdrop and appearance settings used to render the glass.</summary>
+    GlassEnvironment Glass { get; }
 
     /// <summary>Returns what the fence <paramref name="fenceId"/> needs to snap during a move or a resize.</summary>
     SnapContext GetSnapContext(Guid fenceId, double dpiScale);

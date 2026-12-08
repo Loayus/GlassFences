@@ -1,5 +1,6 @@
 using System.Security;
 using System.Windows.Threading;
+using GlassFences.Glass;
 using GlassFences.Interop;
 using GlassFences.Models;
 using GlassFences.Services;
@@ -19,6 +20,7 @@ internal sealed class AppHost : IDisposable
     private readonly ShellMessageWindow _messageWindow;
     private readonly ShellIconLoader _iconLoader = new(Dispatcher.CurrentDispatcher);
     private readonly ShellContextMenu _shellMenu = new();
+    private readonly GlassEnvironment _glass = new();
     private readonly FenceManager _fenceManager;
     private readonly DispatcherTimer _saveTimer;
     private readonly DispatcherTimer _desktopCheckTimer;
@@ -37,9 +39,16 @@ internal sealed class AppHost : IDisposable
         _desktopCheckTimer.Tick += (_, _) => _fenceManager!.ReattachAll();
 
         _messageWindow = new ShellMessageWindow(messageWindowTitle);
-        _fenceManager = new FenceManager(_config, _attacher, _iconLoader, _shellMenu, RequestSave);
+        _fenceManager = new FenceManager(_config, _attacher, _iconLoader, _shellMenu, _glass, RequestSave);
 
-        _messageWindow.ShellRestarted += (_, _) => _fenceManager.ReattachAll();
+        _messageWindow.ShellRestarted += (_, _) =>
+        {
+            _fenceManager.ReattachAll();
+            _glass.RefreshBackdrop();
+        };
+        _messageWindow.WallpaperChanged += (_, _) => _glass.RefreshBackdrop();
+        _messageWindow.DisplayChanged += (_, _) => _glass.RefreshBackdrop();
+        _messageWindow.SettingChanged += (_, _) => _glass.RefreshTheme();
         _messageWindow.CommandReceived += (_, command) => HandleCommand(command);
     }
 
@@ -47,6 +56,7 @@ internal sealed class AppHost : IDisposable
     public void Start(string? command)
     {
         ApplyDesktopMenuRegistration();
+        _glass.Start();
         _fenceManager.OpenAll();
         _desktopCheckTimer.Start();
         if (command is not null)
@@ -84,6 +94,7 @@ internal sealed class AppHost : IDisposable
         _messageWindow.Dispose();
         _iconLoader.Dispose();
         _shellMenu.Dispose();
+        _glass.Dispose();
     }
 
     private void HandleCommand(string command)
