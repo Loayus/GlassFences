@@ -3,6 +3,7 @@ using System.Windows.Interop;
 using GlassFences.Interop;
 using GlassFences.Models;
 using GlassFences.Services;
+using GlassFences.ViewModels;
 
 namespace GlassFences.Views;
 
@@ -10,7 +11,7 @@ namespace GlassFences.Views;
 /// Borderless, per-pixel transparent window that renders one fence. The window is larger than the visible glass
 /// surface by <see cref="ShadowMarginDip"/> on each side so the soft drop shadow has room to fade out.
 /// </summary>
-public partial class FenceWindow : Window
+internal partial class FenceWindow : Window
 {
     /// <summary>Transparent margin around the glass surface, in device independent pixels.</summary>
     public const double ShadowMarginDip = 28;
@@ -18,24 +19,23 @@ public partial class FenceWindow : Window
     private const int WmMouseActivate = 0x0021;
     private const int MaNoActivate = 3;
 
+    private readonly IFenceHost _host;
     private HwndSource? _source;
 
-    public FenceWindow()
+    public FenceWindow(FenceViewModel viewModel, IFenceHost host)
     {
+        _host = host;
+        DataContext = viewModel;
         InitializeComponent();
         ShadowMarginHost.Margin = new Thickness(ShadowMarginDip);
         SourceInitialized += OnSourceInitialized;
         DpiChanged += OnWindowDpiChanged;
     }
 
-    /// <summary>Raised when the user finished moving or resizing the fence.</summary>
-    public event EventHandler? GlassBoundsCommitted;
-
     /// <summary>Native window handle (0 before the handle is created).</summary>
     public nint Handle => _source?.Handle ?? 0;
 
-    /// <summary>Supplies the other fences and the snap distances when a move or a resize starts.</summary>
-    internal Func<double, SnapContext>? SnapContextProvider { get; set; }
+    internal FenceViewModel ViewModel => (FenceViewModel)DataContext;
 
     /// <summary>DPI scale of the monitor the window currently lives on (1.0 = 96 DPI).</summary>
     internal double CurrentDpiScale => Handle == 0 ? 1.0 : Math.Max(1, User32.GetDpiForWindow(Handle)) / 96.0;
@@ -86,10 +86,10 @@ public partial class FenceWindow : Window
         User32.SetWindowPos(hwnd, 0, rect.X, rect.Y, rect.Width, rect.Height, User32.SwpNoZOrder | User32.SwpNoActivate);
     }
 
-    private void RaiseGlassBoundsCommitted()
+    private void CommitGlassBounds()
     {
         DesktopAttacher.SendToBottom(Handle);
-        GlassBoundsCommitted?.Invoke(this, EventArgs.Empty);
+        _host.CommitBounds(ViewModel.Id, GetGlassBounds());
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -103,7 +103,7 @@ public partial class FenceWindow : Window
         User32.SetWindowLongPtr(_source.Handle, User32.GwlExStyle,
             (exStyle | User32.WsExToolWindow) & ~(nint)User32.WsExAppWindow);
 
-        ViewModel?.SetDpiScale(CurrentDpiScale);
+        ViewModel.SetDpiScale(CurrentDpiScale);
     }
 
     private nint WndProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
@@ -134,7 +134,7 @@ public partial class FenceWindow : Window
 
             case User32.WmExitSizeMove:
                 EndSnapSession();
-                RaiseGlassBoundsCommitted();
+                CommitGlassBounds();
                 break;
         }
 

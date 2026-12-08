@@ -9,16 +9,15 @@ using GlassFences.ViewModels;
 namespace GlassFences.Views;
 
 /// <summary>Selection and activation of the items shown in the fence.</summary>
-public partial class FenceWindow
+internal partial class FenceWindow
 {
     private FenceItemViewModel? _pressedItem;
     private bool _isSelectionDeferred;
 
-    internal FenceViewModel? ViewModel => DataContext as FenceViewModel;
-
     private void OnItemsPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (ViewModel is not { } viewModel || IsInside<ScrollBar>(e.OriginalSource))
+        var viewModel = ViewModel;
+        if (IsInside<ScrollBar>(e.OriginalSource))
         {
             return;
         }
@@ -64,10 +63,56 @@ public partial class FenceWindow
     {
         if (_isSelectionDeferred && _pressedItem is not null)
         {
-            ViewModel?.SelectOnly(_pressedItem);
+            ViewModel.SelectOnly(_pressedItem);
         }
 
         ResetPressState();
+    }
+
+    private void OnItemsPreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        var item = FindItem(e.OriginalSource);
+        if (item is null)
+        {
+            return;
+        }
+
+        if (!item.IsSelected)
+        {
+            ViewModel.SelectOnly(item);
+        }
+
+        var selection = ViewModel.SelectedItems;
+        User32.GetCursorPos(out var cursor);
+        string? verb = _host.ShellMenu.ShowForItems(selection.Select(selected => selected.FullPath).ToList(), cursor);
+        if (verb == ShellContextMenu.RenameVerb && selection.Count == 1)
+        {
+            RenameItem(selection[0]);
+        }
+
+        e.Handled = true;
+    }
+
+    /// <summary>Asks for a new name; the extension is kept when Explorer hides it.</summary>
+    private void RenameItem(FenceItemViewModel item)
+    {
+        string fileName = Path.GetFileName(item.FullPath);
+        bool isExtensionHidden = !item.IsDirectory && item.DisplayName != fileName;
+
+        var dialog = new TextInputDialog("Renommer", $"Nouveau nom pour « {item.DisplayName} » :", item.DisplayName, "Renommer",
+            name => FileNameValidator.Validate(isExtensionHidden ? name + Path.GetExtension(fileName) : name));
+        string? newName = dialog.ShowNearCursor();
+        if (newName is null || newName == item.DisplayName)
+        {
+            return;
+        }
+
+        if (isExtensionHidden)
+        {
+            newName += Path.GetExtension(fileName);
+        }
+
+        _ = ShellFileOperations.RenameAsync(item.FullPath, newName, Handle);
     }
 
     private void ResetPressState()
@@ -76,7 +121,7 @@ public partial class FenceWindow
         _isSelectionDeferred = false;
     }
 
-    private void OnWindowDpiChanged(object sender, DpiChangedEventArgs e) => ViewModel?.SetDpiScale(e.NewDpi.DpiScaleX);
+    private void OnWindowDpiChanged(object sender, DpiChangedEventArgs e) => ViewModel.SetDpiScale(e.NewDpi.DpiScaleX);
 
     /// <summary>Returns the item whose visual contains <paramref name="source"/>, if any.</summary>
     private static FenceItemViewModel? FindItem(object? source)

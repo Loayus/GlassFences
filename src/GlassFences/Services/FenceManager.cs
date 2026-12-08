@@ -6,7 +6,7 @@ using GlassFences.Views;
 namespace GlassFences.Services;
 
 /// <summary>Creates, positions and tracks the fence windows described by the configuration.</summary>
-internal sealed class FenceManager : IDisposable
+internal sealed class FenceManager : IFenceHost, IDisposable
 {
     private const double DefaultWidthDip = 340;
     private const double DefaultHeightDip = 260;
@@ -19,14 +19,18 @@ internal sealed class FenceManager : IDisposable
     private readonly Dictionary<Guid, FenceWindow> _windows = new();
     private bool _isDisposing;
 
-    public FenceManager(AppConfig config, DesktopAttacher attacher, IIconLoader iconLoader, Action requestSave)
+    public FenceManager(AppConfig config, DesktopAttacher attacher, IIconLoader iconLoader, ShellContextMenu shellMenu, Action requestSave)
     {
         _config = config;
         _attacher = attacher;
         _iconLoader = iconLoader;
+        ShellMenu = shellMenu;
         _requestSave = requestSave;
         CurrentLayoutKey = ScreenLayoutKey.Compute(MonitorService.GetMonitors());
     }
+
+    /// <inheritdoc />
+    public ShellContextMenu ShellMenu { get; }
 
     /// <summary>Key of the screen configuration whose layout is currently applied.</summary>
     public string CurrentLayoutKey { get; private set; }
@@ -64,7 +68,7 @@ internal sealed class FenceManager : IDisposable
     private void Open(FenceConfig fence)
     {
         var viewModel = new FenceViewModel(fence, _iconLoader);
-        var window = new FenceWindow { DataContext = viewModel };
+        var window = new FenceWindow(viewModel, this);
 
         nint hwnd = window.EnsureHandle();
         _attacher.Attach(hwnd);
@@ -72,8 +76,6 @@ internal sealed class FenceManager : IDisposable
         window.Show();
         DesktopAttacher.SendToBottom(hwnd);
 
-        window.SnapContextProvider = dpiScale => CreateSnapContext(fence.Id, dpiScale);
-        window.GlassBoundsCommitted += (_, _) => SaveBounds(fence.Id, window.GetGlassBounds());
         window.Closed += (_, _) => OnWindowClosed(fence, window, hwnd);
         _windows[fence.Id] = window;
         viewModel.Start();
@@ -82,7 +84,7 @@ internal sealed class FenceManager : IDisposable
     private void OnWindowClosed(FenceConfig fence, FenceWindow window, nint hwnd)
     {
         _attacher.Detach(hwnd);
-        window.ViewModel?.Dispose();
+        window.ViewModel.Dispose();
         if (_windows.TryGetValue(fence.Id, out var current) && current == window)
         {
             _windows.Remove(fence.Id);
@@ -125,7 +127,8 @@ internal sealed class FenceManager : IDisposable
             .ClampInto(primary.WorkArea);
     }
 
-    private SnapContext CreateSnapContext(Guid movingFenceId, double dpiScale)
+    /// <inheritdoc />
+    public SnapContext GetSnapContext(Guid movingFenceId, double dpiScale)
     {
         var settings = _config.Settings;
         var others = _windows
@@ -140,7 +143,8 @@ internal sealed class FenceManager : IDisposable
         return new SnapContext(settings.IsSnappingEnabled, others, workAreas, options);
     }
 
-    private void SaveBounds(Guid fenceId, PixelRect bounds)
+    /// <inheritdoc />
+    public void CommitBounds(Guid fenceId, PixelRect bounds)
     {
         if (bounds.IsEmpty)
         {

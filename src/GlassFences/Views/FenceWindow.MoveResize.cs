@@ -8,7 +8,7 @@ using GlassFences.Services;
 namespace GlassFences.Views;
 
 /// <summary>Moving (native move loop with magnetism) and resizing (custom handles with magnetism).</summary>
-public partial class FenceWindow
+internal partial class FenceWindow
 {
     private const double MinimumWidthDip = 160;
     private const double MinimumHeightDip = 96;
@@ -28,7 +28,7 @@ public partial class FenceWindow
         }
     }
 
-    private void BeginSnapSession() => _snapContext = SnapContextProvider?.Invoke(CurrentDpiScale);
+    private void BeginSnapSession() => _snapContext = _host.GetSnapContext(ViewModel.Id, CurrentDpiScale);
 
     private void EndSnapSession() => _snapContext = null;
 
@@ -112,6 +112,6 @@ public partial class FenceWindow
 
         _resizeEdges = ResizeEdges.None;
         EndSnapSession();
-        RaiseGlassBoundsCommitted();
+        CommitGlassBounds();
     }
 }
