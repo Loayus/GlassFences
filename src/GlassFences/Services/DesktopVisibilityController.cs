@@ -4,8 +4,18 @@ namespace GlassFences.Services;
 internal sealed class DesktopVisibilityController
 {
     private readonly FenceManager _fenceManager;
+    private readonly bool _canChangeDesktopIcons;
 
-    public DesktopVisibilityController(FenceManager fenceManager) => _fenceManager = fenceManager;
+    /// <param name="fenceManager">Fences to hide and show.</param>
+    /// <param name="canChangeDesktopIcons">
+    /// False for test instances (custom configuration folder), which only hide their own fences and leave the real
+    /// desktop icons alone.
+    /// </param>
+    public DesktopVisibilityController(FenceManager fenceManager, bool canChangeDesktopIcons)
+    {
+        _fenceManager = fenceManager;
+        _canChangeDesktopIcons = canChangeDesktopIcons;
+    }
 
     /// <summary>True while the icons and fences are hidden.</summary>
     public bool IsHidden { get; private set; }
@@ -24,7 +34,11 @@ internal sealed class DesktopVisibilityController
         }
 
         IsHidden = isHidden;
-        DesktopIcons.SetVisible(!isHidden);
+        if (_canChangeDesktopIcons)
+        {
+            DesktopIcons.SetVisible(!isHidden);
+        }
+
         _fenceManager.SetFencesHidden(isHidden);
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -32,7 +46,7 @@ internal sealed class DesktopVisibilityController
     /// <summary>A restarted Explorer creates visible icons: hide them again if needed.</summary>
     public void ReapplyAfterShellRestart()
     {
-        if (IsHidden)
+        if (IsHidden && _canChangeDesktopIcons)
         {
             DesktopIcons.SetVisible(false);
         }
@@ -41,7 +55,7 @@ internal sealed class DesktopVisibilityController
     /// <summary>Shows the icons again before the application exits.</summary>
     public void RestoreIcons()
     {
-        if (IsHidden)
+        if (IsHidden && _canChangeDesktopIcons)
         {
             DesktopIcons.SetVisible(true);
         }

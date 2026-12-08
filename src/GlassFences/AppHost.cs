@@ -11,7 +11,7 @@ using GlassFences.Views;
 namespace GlassFences;
 
 /// <summary>Composition root: creates the services, wires their events and owns their lifetime.</summary>
-internal sealed class AppHost : IDisposable
+internal sealed class AppHost : IDisposable, ITrayMenuHost
 {
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(400);
     private static readonly TimeSpan DesktopCheckInterval = TimeSpan.FromSeconds(3);
@@ -40,6 +40,7 @@ internal sealed class AppHost : IDisposable
     private readonly DispatcherTimer _screenChangeTimer;
     private DesktopDoubleClickWatcher? _doubleClickWatcher;
     private SettingsWindow? _settingsWindow;
+    private TrayIcon? _trayIcon;
 
     public AppHost(AppPaths paths, string messageWindowTitle)
     {
@@ -59,7 +60,7 @@ internal sealed class AppHost : IDisposable
 
         _messageWindow = new ShellMessageWindow(messageWindowTitle);
         _fenceManager = new FenceManager(_config, _attacher, _iconLoader, _shellMenu, _glass, RequestSave);
-        _desktopVisibility = new DesktopVisibilityController(_fenceManager);
+        _desktopVisibility = new DesktopVisibilityController(_fenceManager, canChangeDesktopIcons: !paths.IsCustomConfigDirectory);
         _fenceManager.SettingsRequested += (_, _) => ShowSettings();
 
         _messageWindow.ShellRestarted += (_, _) =>
@@ -97,6 +98,7 @@ internal sealed class AppHost : IDisposable
         }
 
         _fenceManager.OpenAll();
+        _trayIcon = new TrayIcon(this);
         StartDoubleClickWatcher();
         UpdateDesktopCheckInterval();
         _desktopCheckTimer.Start();
@@ -129,6 +131,7 @@ internal sealed class AppHost : IDisposable
 
     public void Dispose()
     {
+        _trayIcon?.Dispose();
         _desktopCheckTimer.Stop();
         _screenChangeTimer.Stop();
         _doubleClickWatcher?.Dispose();
@@ -140,6 +143,45 @@ internal sealed class AppHost : IDisposable
         _shellMenu.Dispose();
         _glass.Dispose();
     }
+
+    IReadOnlyList<FenceConfig> ITrayMenuHost.Fences => _config.Fences;
+
+    bool ITrayMenuHost.IsDesktopHidden => _desktopVisibility.IsHidden;
+
+    void ITrayMenuHost.CreateFence() => _fenceManager.CreateFence(null);
+
+    void ITrayMenuHost.CreateFenceFromFolder() => _fenceManager.CreateFenceFromFolder(null);
+
+    void ITrayMenuHost.RenameFence(Guid fenceId)
+    {
+        if (_config.Fences.FirstOrDefault(fence => fence.Id == fenceId) is not { } fence)
+        {
+            return;
+        }
+
+        var dialog = new TextInputDialog("Renommer la fence", "Nouveau nom de la fence :", fence.Title, "Renommer",
+            title => title.Length == 0 ? "Le nom ne peut pas être vide." : null);
+        if (dialog.ShowNearCursor() is { } newTitle && newTitle != fence.Title)
+        {
+            _fenceManager.RenameFence(fenceId, newTitle);
+        }
+    }
+
+    void ITrayMenuHost.OpenFenceFolder(Guid fenceId)
+    {
+        if (_config.Fences.FirstOrDefault(fence => fence.Id == fenceId) is { } fence && Directory.Exists(fence.FolderPath))
+        {
+            ShellLauncher.Open(fence.FolderPath, 0);
+        }
+    }
+
+    void ITrayMenuHost.DeleteFence(Guid fenceId) => _fenceManager.DeleteFence(fenceId);
+
+    void ITrayMenuHost.ToggleDesktopHidden() => _desktopVisibility.Toggle();
+
+    void ITrayMenuHost.ShowSettings() => ShowSettings();
+
+    void ITrayMenuHost.Exit() => Application.Current.Shutdown();
 
     private void OnDesktopCheck()
     {
