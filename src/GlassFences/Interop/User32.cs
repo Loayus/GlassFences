@@ -29,6 +29,9 @@ internal static class User32
     public const int VkMenu = 0x12;
     public const int AsfwAny = -1;
 
+    public const int SwHide = 0;
+    public const int SwShowNoActivate = 4;
+
     public const int ScMinimize = 0xF020;
     public const int ScMaximize = 0xF030;
 
@@ -145,6 +148,17 @@ internal static class User32
 
     [DllImport("user32.dll")]
     public static extern short GetAsyncKeyState(int virtualKey);
+
+    [DllImport("user32.dll")]
+    public static extern nint WindowFromPoint(NativePoint point);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ShowWindow(nint hwnd, int command);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsWindowVisible(nint hwnd);
 
     /// <summary>Returns true while the given virtual key is held down.</summary>
     public static bool IsKeyDown(int virtualKey) => (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
