@@ -22,6 +22,7 @@ internal sealed class FenceManager : IFenceHost, IDisposable
     private readonly Action _requestSave;
     private readonly Dictionary<Guid, FenceWindow> _windows = new();
     private bool _isDisposing;
+    private bool _areFencesHidden;
 
     public FenceManager(
         AppConfig config, DesktopAttacher attacher, IIconLoader iconLoader, ShellContextMenu shellMenu, GlassEnvironment glass, Action requestSave)
@@ -88,6 +89,13 @@ internal sealed class FenceManager : IFenceHost, IDisposable
         window.Closed += (_, _) => OnWindowClosed(fence, window, hwnd);
         _windows[fence.Id] = window;
         viewModel.Start();
+
+        // A window reopened after an Explorer restart must respect a desktop hidden meanwhile.
+        if (_areFencesHidden && !fence.IsAlwaysVisible)
+        {
+            window.SetHiddenByToggle(true);
+        }
+
         return window;
     }
 
@@ -167,6 +175,36 @@ internal sealed class FenceManager : IFenceHost, IDisposable
         {
             fence.IsRolledUp = isRolledUp;
             _requestSave();
+        }
+    }
+
+    /// <inheritdoc />
+    public void SetFenceAlwaysVisible(Guid fenceId, bool isAlwaysVisible)
+    {
+        if (_config.Fences.FirstOrDefault(candidate => candidate.Id == fenceId) is not { } fence || fence.IsAlwaysVisible == isAlwaysVisible)
+        {
+            return;
+        }
+
+        fence.IsAlwaysVisible = isAlwaysVisible;
+        if (_windows.TryGetValue(fenceId, out var window))
+        {
+            window.SetHiddenByToggle(_areFencesHidden && !isAlwaysVisible);
+        }
+
+        _requestSave();
+    }
+
+    /// <summary>Hides (or shows) every fence that is not marked "always visible".</summary>
+    public void SetFencesHidden(bool isHidden)
+    {
+        _areFencesHidden = isHidden;
+        foreach (var fence in _config.Fences)
+        {
+            if (_windows.TryGetValue(fence.Id, out var window))
+            {
+                window.SetHiddenByToggle(isHidden && !fence.IsAlwaysVisible);
+            }
         }
     }
 

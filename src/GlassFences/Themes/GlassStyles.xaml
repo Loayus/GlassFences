@@ -66,9 +66,21 @@
                                        VerticalAlignment="Center"
                                        Text="{TemplateBinding InputGestureText}"
                                        Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
+                            <!-- Trailing check mark, as in iOS menus -->
+                            <TextBlock x:Name="CheckMark"
+                                       Grid.Column="1"
+                                       Margin="24,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                       FontSize="12"
+                                       Text="&#xE73E;"
+                                       Visibility="Collapsed" />
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                        </Trigger>
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Theme.HighlightBrush}" />
                         </Trigger>

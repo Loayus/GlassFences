@@ -70,6 +70,10 @@ internal partial class FenceWindow
         var menu = new ContextMenu { PlacementTarget = this, Placement = PlacementMode.MousePoint };
         menu.Items.Add(CreateMenuItem("Renommer la fence", BeginTitleEdit));
         menu.Items.Add(CreateMenuItem(IsRolledUp ? "Dérouler la fence" : "Enrouler la fence", ToggleRollUp));
+        var alwaysVisibleItem = CreateMenuItem("Toujours visible", () => _host.SetFenceAlwaysVisible(ViewModel.Id, !ViewModel.Config.IsAlwaysVisible));
+        alwaysVisibleItem.IsChecked = ViewModel.Config.IsAlwaysVisible;
+        alwaysVisibleItem.ToolTip = "Ne pas masquer cette fence lors d'un double-clic sur le bureau";
+        menu.Items.Add(alwaysVisibleItem);
         menu.Items.Add(CreateMenuItem("Changer de dossier…", () => _host.ChangeFenceFolder(ViewModel.Id)));
         menu.Items.Add(CreateMenuItem("Ouvrir le dossier", () => ShellLauncher.Open(ViewModel.FolderPath, Handle), hasFolder));
         menu.Items.Add(CreateMenuItem("Coller", PasteFromClipboard, hasFolder && ContainsFiles()));

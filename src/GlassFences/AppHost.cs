@@ -23,8 +23,10 @@ internal sealed class AppHost : IDisposable
     private readonly ShellContextMenu _shellMenu = new();
     private readonly GlassEnvironment _glass = new();
     private readonly FenceManager _fenceManager;
+    private readonly DesktopVisibilityController _desktopVisibility;
     private readonly DispatcherTimer _saveTimer;
     private readonly DispatcherTimer _desktopCheckTimer;
+    private DesktopDoubleClickWatcher? _doubleClickWatcher;
 
     public AppHost(AppPaths paths, string messageWindowTitle)
     {
@@ -41,11 +43,13 @@ internal sealed class AppHost : IDisposable
 
         _messageWindow = new ShellMessageWindow(messageWindowTitle);
         _fenceManager = new FenceManager(_config, _attacher, _iconLoader, _shellMenu, _glass, RequestSave);
+        _desktopVisibility = new DesktopVisibilityController(_fenceManager);
 
         _messageWindow.ShellRestarted += (_, _) =>
         {
             _fenceManager.ReattachAll();
             _glass.RefreshBackdrop();
+            _desktopVisibility.ReapplyAfterShellRestart();
         };
         _messageWindow.WallpaperChanged += (_, _) => _glass.RefreshBackdrop();
         _messageWindow.DisplayChanged += (_, _) => _glass.RefreshBackdrop();
@@ -60,7 +64,13 @@ internal sealed class AppHost : IDisposable
         ApplyDesktopMenuRegistration();
         _glass.Start();
         ApplyThemeResources(_glass.Theme);
+        if (!_paths.IsCustomConfigDirectory)
+        {
+            DesktopIcons.RestoreIfLeftHidden();
+        }
+
         _fenceManager.OpenAll();
+        StartDoubleClickWatcher();
         _desktopCheckTimer.Start();
         if (command is not null)
         {
@@ -92,12 +102,27 @@ internal sealed class AppHost : IDisposable
     public void Dispose()
     {
         _desktopCheckTimer.Stop();
+        _doubleClickWatcher?.Dispose();
+        _desktopVisibility.RestoreIcons();
         SaveNow();
         _fenceManager.Dispose();
         _messageWindow.Dispose();
         _iconLoader.Dispose();
         _shellMenu.Dispose();
         _glass.Dispose();
+    }
+
+    /// <summary>Lets a double click on an empty area of the desktop hide or show the icons and fences.</summary>
+    private void StartDoubleClickWatcher()
+    {
+        // Test instances (custom configuration folder) must not react to clicks on the user's real desktop.
+        if (!_config.Settings.IsDoubleClickHideEnabled || _paths.IsCustomConfigDirectory)
+        {
+            return;
+        }
+
+        _doubleClickWatcher = new DesktopDoubleClickWatcher(Dispatcher.CurrentDispatcher);
+        _doubleClickWatcher.EmptyDesktopDoubleClicked += (_, _) => _desktopVisibility.Toggle();
     }
 
     /// <summary>Updates the brushes of menus, tooltips and dialogs to the current Windows theme.</summary>

@@ -9,6 +9,9 @@ public sealed class AppSettings
     /// <summary>Whether "Nouvelle fence" is added to the right-click menu of the desktop.</summary>
     public bool IsDesktopMenuEnabled { get; set; } = true;
 
+    /// <summary>Whether double-clicking an empty area of the desktop hides (or shows) the icons and the fences.</summary>
+    public bool IsDoubleClickHideEnabled { get; set; } = true;
+
     /// <summary>Whether fences are attracted by the grid, the screen edges and the other fences.</summary>
     public bool IsSnappingEnabled { get; set; } = true;
 

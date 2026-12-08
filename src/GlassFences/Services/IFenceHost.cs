@@ -31,6 +31,9 @@ internal interface IFenceHost
     /// <summary>Stores whether the fence is rolled up.</summary>
     void SetFenceRolledUp(Guid fenceId, bool isRolledUp);
 
+    /// <summary>Stores whether the fence stays visible when the desktop is hidden, and applies it at once.</summary>
+    void SetFenceAlwaysVisible(Guid fenceId, bool isAlwaysVisible);
+
     /// <summary>Lets the user pick another folder for the fence.</summary>
     void ChangeFenceFolder(Guid fenceId);
 
