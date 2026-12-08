@@ -46,6 +46,8 @@ internal static class ThemeResources
         Set(resources, "Theme.AccentBrush", theme.AccentColor);
         Set(resources, "Theme.AccentForegroundBrush", GlassPalette.PickTextColor(theme.AccentColor));
         Set(resources, "Theme.ErrorBrush", isLight ? Color.FromRgb(0xC4, 0x2B, 0x1C) : Color.FromRgb(0xFF, 0x99, 0xA4));
+        Set(resources, "Theme.SwitchTrackBrush", isLight ? Color.FromRgb(0xE3, 0xE3, 0xE8) : Color.FromRgb(0x48, 0x48, 0x4E));
+        Set(resources, "Theme.SegmentSelectedBrush", isLight ? Colors.White : Color.FromRgb(0x63, 0x63, 0x69));
 
         // Fallback for glass styles (scroll bars) used outside a fence, which defines its own value.
         Set(resources, "Glass.ForegroundBrush", foreground);
@@ -66,6 +68,8 @@ internal static class ThemeResources
         Set(resources, "Theme.AccentBrush", SystemColors.HighlightColor);
         Set(resources, "Theme.AccentForegroundBrush", SystemColors.HighlightTextColor);
         Set(resources, "Theme.ErrorBrush", SystemColors.WindowTextColor);
+        Set(resources, "Theme.SwitchTrackBrush", SystemColors.GrayTextColor);
+        Set(resources, "Theme.SegmentSelectedBrush", SystemColors.WindowColor);
         Set(resources, "Glass.ForegroundBrush", SystemColors.WindowTextColor);
     }
 
