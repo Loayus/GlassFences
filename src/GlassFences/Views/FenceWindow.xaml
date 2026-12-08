@@ -17,14 +17,44 @@
                 Background="#66FFFFFF"
                 BorderBrush="#66FFFFFF"
                 BorderThickness="1">
-            <TextBlock x:Name="TitleText"
-                       Margin="0,9,0,0"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Top"
-                       FontFamily="Segoe UI Variable Display, Segoe UI"
-                       FontWeight="SemiBold"
-                       FontSize="13"
-                       Foreground="White" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="38" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border x:Name="TitleBar"
+                        Background="Transparent"
+                        MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown">
+                    <TextBlock x:Name="TitleText"
+                               Margin="24,0"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               FontFamily="Segoe UI Variable Display, Segoe UI"
+                               FontWeight="SemiBold"
+                               FontSize="13"
+                               Foreground="White" />
+                </Border>
+
+                <Grid x:Name="ContentHost" Grid.Row="1" />
+            </Grid>
         </Border>
+
+        <!-- Invisible resize handles along the inner edge of the glass -->
+        <Grid x:Name="ResizeHandles"
+              MouseLeftButtonDown="OnResizeHandleMouseLeftButtonDown"
+              MouseMove="OnResizeHandleMouseMove"
+              MouseLeftButtonUp="OnResizeHandleMouseLeftButtonUp"
+              LostMouseCapture="OnResizeHandleLostMouseCapture">
+            <Border Tag="Left" Width="6" HorizontalAlignment="Left" Margin="0,18" Background="Transparent" Cursor="SizeWE" />
+            <Border Tag="Right" Width="6" HorizontalAlignment="Right" Margin="0,18" Background="Transparent" Cursor="SizeWE" />
+            <Border Tag="Top" Height="5" VerticalAlignment="Top" Margin="18,0" Background="Transparent" Cursor="SizeNS" />
+            <Border Tag="Bottom" Height="6" VerticalAlignment="Bottom" Margin="18,0" Background="Transparent" Cursor="SizeNS" />
+            <Border Tag="Left,Top" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" Cursor="SizeNWSE" />
+            <Border Tag="Right,Top" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Cursor="SizeNESW" />
+            <Border Tag="Left,Bottom" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Cursor="SizeNESW" />
+            <Border Tag="Right,Bottom" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Cursor="SizeNWSE" />
+        </Grid>
     </Grid>
 </Window>

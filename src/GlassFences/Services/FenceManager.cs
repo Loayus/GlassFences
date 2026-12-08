@@ -9,6 +9,7 @@ internal sealed class FenceManager : IDisposable
 {
     private const double DefaultWidthDip = 340;
     private const double DefaultHeightDip = 260;
+    private const double FenceGapDip = 12;
 
     private readonly AppConfig _config;
     private readonly DesktopAttacher _attacher;
@@ -68,6 +69,7 @@ internal sealed class FenceManager : IDisposable
         window.Show();
         DesktopAttacher.SendToBottom(hwnd);
 
+        window.SnapContextProvider = dpiScale => CreateSnapContext(fence.Id, dpiScale);
         window.GlassBoundsCommitted += (_, _) => SaveBounds(fence.Id, window.GetGlassBounds());
         window.Closed += (_, _) => OnWindowClosed(fence, window, hwnd);
         _windows[fence.Id] = window;
@@ -116,6 +118,21 @@ internal sealed class FenceManager : IDisposable
         int offset = (int)((40 + 36 * Math.Max(0, index)) * scale);
         return new PixelRect(primary.WorkArea.X + offset, primary.WorkArea.Y + offset, width, height)
             .ClampInto(primary.WorkArea);
+    }
+
+    private SnapContext CreateSnapContext(Guid movingFenceId, double dpiScale)
+    {
+        var settings = _config.Settings;
+        var others = _windows
+            .Where(pair => pair.Key != movingFenceId && pair.Value.IsVisible)
+            .Select(pair => pair.Value.GetGlassBounds())
+            .ToList();
+        var workAreas = MonitorService.GetMonitors().Select(monitor => monitor.WorkArea).ToList();
+        var options = new SnapOptions(
+            (int)Math.Round(settings.SnapDistance * dpiScale),
+            (int)Math.Round(settings.GridSize * dpiScale),
+            (int)Math.Round(FenceGapDip * dpiScale));
+        return new SnapContext(settings.IsSnappingEnabled, others, workAreas, options);
     }
 
     private void SaveBounds(Guid fenceId, PixelRect bounds)

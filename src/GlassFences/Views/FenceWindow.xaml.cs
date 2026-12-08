@@ -16,7 +16,6 @@ public partial class FenceWindow : Window
     public const double ShadowMarginDip = 28;
 
     private const int WmMouseActivate = 0x0021;
-    private const int WmExitSizeMove = 0x0232;
     private const int MaNoActivate = 3;
 
     private HwndSource? _source;
@@ -33,6 +32,12 @@ public partial class FenceWindow : Window
 
     /// <summary>Native window handle (0 before the handle is created).</summary>
     public nint Handle => _source?.Handle ?? 0;
+
+    /// <summary>Supplies the other fences and the snap distances when a move or a resize starts.</summary>
+    internal Func<double, SnapContext>? SnapContextProvider { get; set; }
+
+    /// <summary>DPI scale of the monitor the window currently lives on (1.0 = 96 DPI).</summary>
+    internal double CurrentDpiScale => Handle == 0 ? 1.0 : Math.Max(1, User32.GetDpiForWindow(Handle)) / 96.0;
 
     /// <summary>Creates the native window without showing it, so it can be attached and positioned first.</summary>
     public nint EnsureHandle() => new WindowInteropHelper(this).EnsureHandle();
@@ -63,12 +68,8 @@ public partial class FenceWindow : Window
             return default;
         }
 
-        int margin = (int)Math.Round(ShadowMarginDip * CurrentDpiScale);
-        return PixelRect.FromEdges(rect.Left, rect.Top, rect.Right, rect.Bottom).Inflate(-margin, -margin);
+        return FromWindowRect(PixelRect.FromEdges(rect.Left, rect.Top, rect.Right, rect.Bottom), CurrentDpiScale);
     }
-
-    /// <summary>DPI scale of the monitor the window currently lives on (1.0 = 96 DPI).</summary>
-    protected double CurrentDpiScale => Handle == 0 ? 1.0 : Math.Max(1, User32.GetDpiForWindow(Handle)) / 96.0;
 
     private static PixelRect ToWindowRect(PixelRect glassBounds, double dpiScale)
     {
@@ -76,9 +77,21 @@ public partial class FenceWindow : Window
         return glassBounds.Inflate(margin, margin);
     }
 
+    private static PixelRect FromWindowRect(PixelRect windowRect, double dpiScale)
+    {
+        int margin = (int)Math.Round(ShadowMarginDip * dpiScale);
+        return windowRect.Inflate(-margin, -margin);
+    }
+
     private static void SetWindowRect(nint hwnd, PixelRect rect)
     {
         User32.SetWindowPos(hwnd, 0, rect.X, rect.Y, rect.Width, rect.Height, User32.SwpNoZOrder | User32.SwpNoActivate);
+    }
+
+    private void RaiseGlassBoundsCommitted()
+    {
+        DesktopAttacher.SendToBottom(Handle);
+        GlassBoundsCommitted?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -111,9 +124,17 @@ public partial class FenceWindow : Window
 
                 break;
 
-            case WmExitSizeMove:
-                DesktopAttacher.SendToBottom(hwnd);
-                GlassBoundsCommitted?.Invoke(this, EventArgs.Empty);
+            case User32.WmEnterSizeMove:
+                BeginSnapSession();
+                break;
+
+            case User32.WmMoving:
+                handled = SnapMovingRect(lParam);
+                return handled ? 1 : 0;
+
+            case User32.WmExitSizeMove:
+                EndSnapSession();
+                RaiseGlassBoundsCommitted();
                 break;
         }
 
