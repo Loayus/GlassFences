@@ -56,6 +56,7 @@ internal partial class FenceWindow
         }
 
         _pressedItem = item;
+        _pressPoint = e.GetPosition(this);
         e.Handled = true;
     }
 

@@ -44,6 +44,10 @@ internal sealed partial class FenceViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ItemWidth))]
     private double _iconSize = DefaultIconSize;
 
+    /// <summary>True while files that can be dropped are dragged over the fence.</summary>
+    [ObservableProperty]
+    private bool _isDropTarget;
+
     public FenceViewModel(FenceConfig config, IIconLoader iconLoader)
     {
         Config = config;

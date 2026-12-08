@@ -10,6 +10,20 @@ internal static class ShellFileOperations
 {
     private const uint FoRename = 0x0004;
 
+    /// <summary>Moves or copies <paramref name="sources"/> into <paramref name="destinationFolder"/> on a background thread.</summary>
+    public static Task TransferAsync(IReadOnlyList<string> sources, string destinationFolder, bool isMove, nint ownerHwnd)
+    {
+        var operation = new ShFileOpStruct
+        {
+            Hwnd = ownerHwnd,
+            Function = isMove ? Shell32.FoMove : Shell32.FoCopy,
+            From = ToDoubleNullTerminated(sources),
+            To = destinationFolder + '\0',
+            Flags = Shell32.FofAllowUndo | Shell32.FofNoConfirmMkDir,
+        };
+        return RunOnStaThreadAsync(operation);
+    }
+
     /// <summary>Renames <paramref name="path"/> to <paramref name="newName"/> within the same folder.</summary>
     public static Task RenameAsync(string path, string newName, nint ownerHwnd)
     {
@@ -24,6 +38,9 @@ internal static class ShellFileOperations
         };
         return RunOnStaThreadAsync(operation);
     }
+
+    /// <summary>Builds the double null-terminated list expected by SHFileOperation (the marshaller adds the last null).</summary>
+    internal static string ToDoubleNullTerminated(IEnumerable<string> paths) => string.Join('\0', paths) + '\0';
 
     // The shell shows its own progress and conflict dialogs; running on a separate thread keeps the fences responsive.
     private static Task RunOnStaThreadAsync(ShFileOpStruct operation)

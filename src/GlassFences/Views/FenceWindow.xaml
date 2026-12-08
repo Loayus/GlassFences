@@ -16,8 +16,23 @@
         <Border x:Name="GlassBorder"
                 CornerRadius="22"
                 Background="#66FFFFFF"
-                BorderBrush="#66FFFFFF"
-                BorderThickness="1">
+                AllowDrop="True"
+                DragEnter="OnGlassDragOver"
+                DragOver="OnGlassDragOver"
+                DragLeave="OnGlassDragLeave"
+                Drop="OnGlassDrop">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderBrush" Value="#66FFFFFF" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+                            <Setter Property="BorderBrush" Value="#F2FFFFFF" />
+                            <Setter Property="BorderThickness" Value="2" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="38" />
@@ -48,7 +63,8 @@
                                   HorizontalScrollBarVisibility="Disabled"
                                   PreviewMouseLeftButtonDown="OnItemsPreviewMouseLeftButtonDown"
                                   PreviewMouseLeftButtonUp="OnItemsPreviewMouseLeftButtonUp"
-                                  PreviewMouseRightButtonUp="OnItemsPreviewMouseRightButtonUp">
+                                  PreviewMouseRightButtonUp="OnItemsPreviewMouseRightButtonUp"
+                                  PreviewMouseMove="OnItemsPreviewMouseMove">
                         <StackPanel>
                             <ItemsControl x:Name="ItemsView" ItemsSource="{Binding Items}" Focusable="False">
                                 <ItemsControl.ItemsPanel>

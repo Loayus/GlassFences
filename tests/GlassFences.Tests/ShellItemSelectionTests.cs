@@ -46,6 +46,29 @@ public sealed class ShellItemSelectionTests : IDisposable
         Assert.Contains("copy", verbs, StringComparer.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void GetUIObject_ProvidesADataObjectCarryingTheFilePaths()
+    {
+        string first = CreateFile("first.txt");
+        string second = CreateFile("second.txt");
+
+        var droppedPaths = RunOnStaThread(() =>
+        {
+            using var selection = ShellItemSelection.Create(new[] { first, second })!;
+            object dataObject = selection.GetUIObject(0, ShellIids.DataObject);
+            try
+            {
+                return (string[])new System.Windows.DataObject(dataObject).GetData(System.Windows.DataFormats.FileDrop);
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(dataObject);
+            }
+        });
+
+        Assert.Equal(new[] { first, second }, droppedPaths);
+    }
+
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     private string CreateFile(string name)
