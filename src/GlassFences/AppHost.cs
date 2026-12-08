@@ -14,6 +14,12 @@ internal sealed class AppHost : IDisposable
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(400);
     private static readonly TimeSpan DesktopCheckInterval = TimeSpan.FromSeconds(3);
 
+    /// <summary>
+    /// Used while Explorer has no desktop yet (at logon, or while it restarts), so that the fences are attached as
+    /// soon as it appears.
+    /// </summary>
+    private static readonly TimeSpan DesktopWaitInterval = TimeSpan.FromMilliseconds(400);
+
     /// <summary>Windows sends several notifications while monitors are reconfigured: wait until things settle.</summary>
     private static readonly TimeSpan ScreenSettleDelay = TimeSpan.FromSeconds(1.5);
 
@@ -76,6 +82,7 @@ internal sealed class AppHost : IDisposable
     /// <summary>Shows the fences and runs the optional start-up command.</summary>
     public void Start(string? command)
     {
+        ApplyStartupRegistration(isUserChange: false);
         ApplyDesktopMenuRegistration();
         _glass.Start();
         ApplyThemeResources(_glass.Theme);
@@ -86,6 +93,7 @@ internal sealed class AppHost : IDisposable
 
         _fenceManager.OpenAll();
         StartDoubleClickWatcher();
+        UpdateDesktopCheckInterval();
         _desktopCheckTimer.Start();
         if (command is not null)
         {
@@ -130,12 +138,29 @@ internal sealed class AppHost : IDisposable
 
     private void OnDesktopCheck()
     {
+        bool hadDesktop = _attacher.Host != 0;
         _fenceManager.ReattachAll();
+        if (!hadDesktop && _attacher.Host != 0)
+        {
+            // The wallpaper could not be read before Explorer was ready.
+            _glass.RefreshBackdrop();
+        }
+
+        UpdateDesktopCheckInterval();
 
         // DPI changes made in the Settings app do not always come with a broadcast.
         if (_fenceManager.HasScreenConfigurationChanged())
         {
             ScheduleScreenChange();
+        }
+    }
+
+    private void UpdateDesktopCheckInterval()
+    {
+        var interval = _attacher.Host == 0 ? DesktopWaitInterval : DesktopCheckInterval;
+        if (_desktopCheckTimer.Interval != interval)
+        {
+            _desktopCheckTimer.Interval = interval;
         }
     }
 
@@ -177,6 +202,36 @@ internal sealed class AppHost : IDisposable
         {
             User32.GetCursorPos(out var cursor);
             _fenceManager.CreateFence(cursor);
+        }
+    }
+
+    /// <summary>Adds or removes the logon entry to match the settings.</summary>
+    /// <param name="isUserChange">
+    /// True when the user just changed the option in the application, which then prevails over a choice made in the
+    /// Task Manager.
+    /// </param>
+    private void ApplyStartupRegistration(bool isUserChange)
+    {
+        // Test instances (custom configuration folder) must not register themselves at logon.
+        if (_paths.IsCustomConfigDirectory || Environment.ProcessPath is not { } executablePath)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_config.Settings.IsStartWithWindowsEnabled)
+            {
+                StartupRegistration.ForCurrentUser.Register(executablePath, shouldOverrideUserChoice: isUserChange);
+            }
+            else
+            {
+                StartupRegistration.ForCurrentUser.Unregister();
+            }
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or SecurityException or IOException)
+        {
+            ErrorLog.Write("Updating the logon entry", exception);
         }
     }
 
