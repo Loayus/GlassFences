@@ -161,6 +161,16 @@ internal sealed class FenceManager : IFenceHost, IDisposable
     }
 
     /// <inheritdoc />
+    public void SetFenceRolledUp(Guid fenceId, bool isRolledUp)
+    {
+        if (_config.Fences.FirstOrDefault(candidate => candidate.Id == fenceId) is { } fence && fence.IsRolledUp != isRolledUp)
+        {
+            fence.IsRolledUp = isRolledUp;
+            _requestSave();
+        }
+    }
+
+    /// <inheritdoc />
     public void ChangeFenceFolder(Guid fenceId)
     {
         if (_windows.TryGetValue(fenceId, out var window)

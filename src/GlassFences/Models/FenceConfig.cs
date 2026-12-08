@@ -9,4 +9,7 @@ public sealed class FenceConfig
 
     /// <summary>Absolute path of the real folder shown by the fence.</summary>
     public string FolderPath { get; set; } = string.Empty;
+
+    /// <summary>Whether only the title bar is shown; the fence unrolls while the mouse is over it.</summary>
+    public bool IsRolledUp { get; set; }
 }

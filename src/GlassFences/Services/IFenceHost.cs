@@ -28,6 +28,9 @@ internal interface IFenceHost
     /// <summary>Renames a fence (and its folder when the folder was created by the application and still matches).</summary>
     void RenameFence(Guid fenceId, string title);
 
+    /// <summary>Stores whether the fence is rolled up.</summary>
+    void SetFenceRolledUp(Guid fenceId, bool isRolledUp);
+
     /// <summary>Lets the user pick another folder for the fence.</summary>
     void ChangeFenceFolder(Guid fenceId);
 

@@ -36,6 +36,19 @@ public sealed class ConfigServiceTests : IDisposable
     }
 
     [Fact]
+    public void SaveThenLoad_KeepsRolledUpState()
+    {
+        var service = new ConfigService(ConfigPath);
+        var config = new AppConfig { Fences = { new FenceConfig { Title = "Jeux", IsRolledUp = true }, new FenceConfig { Title = "Docs" } } };
+
+        service.Save(config);
+        var loaded = service.Load();
+
+        Assert.True(loaded.Fences[0].IsRolledUp);
+        Assert.False(loaded.Fences[1].IsRolledUp);
+    }
+
+    [Fact]
     public void Save_KeepsPreviousVersionAsBackup()
     {
         var service = new ConfigService(ConfigPath);

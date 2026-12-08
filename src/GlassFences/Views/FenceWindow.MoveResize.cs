@@ -26,6 +26,11 @@ internal partial class FenceWindow
             DragMove();
             e.Handled = true;
         }
+        else if (e.ClickCount == 2)
+        {
+            ToggleRollUp();
+            e.Handled = true;
+        }
     }
 
     private void BeginSnapSession() => _snapContext = _host.GetSnapContext(ViewModel.Id, CurrentDpiScale);

@@ -29,6 +29,7 @@ internal partial class FenceWindow : Window
         InitializeComponent();
         ShadowMarginHost.Margin = new Thickness(ShadowMarginDip);
         InitializeGlass();
+        InitializeRollUp();
         Loaded += (_, _) => PlayOpenAnimation();
         SourceInitialized += OnSourceInitialized;
         DpiChanged += OnWindowDpiChanged;

@@ -35,6 +35,7 @@ internal partial class FenceWindow
     {
         e.Effects = ResolveDropEffect(e, out _, out _);
         ViewModel.IsDropTarget = e.Effects != DragDropEffects.None;
+        ExpandTemporarily();
         e.Handled = true;
     }
 

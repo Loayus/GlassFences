@@ -92,7 +92,7 @@ internal partial class FenceWindow
 
         var selection = ViewModel.SelectedItems;
         User32.GetCursorPos(out var cursor);
-        string? verb = _host.ShellMenu.ShowForItems(selection.Select(selected => selected.FullPath).ToList(), cursor);
+        string? verb = RunWithMenuOpen(() => _host.ShellMenu.ShowForItems(selection.Select(selected => selected.FullPath).ToList(), cursor));
         if (verb == ShellContextMenu.RenameVerb && selection.Count == 1)
         {
             RenameItem(selection[0]);

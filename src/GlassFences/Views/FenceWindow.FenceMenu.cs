@@ -69,16 +69,18 @@ internal partial class FenceWindow
 
         var menu = new ContextMenu { PlacementTarget = this, Placement = PlacementMode.MousePoint };
         menu.Items.Add(CreateMenuItem("Renommer la fence", BeginTitleEdit));
+        menu.Items.Add(CreateMenuItem(IsRolledUp ? "Dérouler la fence" : "Enrouler la fence", ToggleRollUp));
         menu.Items.Add(CreateMenuItem("Changer de dossier…", () => _host.ChangeFenceFolder(ViewModel.Id)));
         menu.Items.Add(CreateMenuItem("Ouvrir le dossier", () => ShellLauncher.Open(ViewModel.FolderPath, Handle), hasFolder));
         menu.Items.Add(CreateMenuItem("Coller", PasteFromClipboard, hasFolder && ContainsFiles()));
         menu.Items.Add(CreateMenuItem("Plus d'options (Explorateur)…",
-            () => _host.ShellMenu.ShowForFolderBackground(ViewModel.FolderPath, cursor), hasFolder));
+            () => RunWithMenuOpen(() => _host.ShellMenu.ShowForFolderBackground(ViewModel.FolderPath, cursor)), hasFolder));
         menu.Items.Add(new Separator());
         menu.Items.Add(CreateMenuItem("Nouvelle fence", () => _host.CreateFence(cursor)));
         menu.Items.Add(CreateMenuItem("Nouvelle fence depuis un dossier…", () => _host.CreateFenceFromFolder(cursor)));
         menu.Items.Add(new Separator());
         menu.Items.Add(CreateMenuItem("Supprimer la fence", () => _host.DeleteFence(ViewModel.Id)));
+        TrackMenu(menu);
         menu.IsOpen = true;
     }
 
