@@ -39,4 +39,7 @@ internal interface IFenceHost
 
     /// <summary>Removes the fence after confirmation. Its folder and files are never deleted.</summary>
     void DeleteFence(Guid fenceId);
+
+    /// <summary>Opens the settings window.</summary>
+    void ShowSettings();
 }

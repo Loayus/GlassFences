@@ -5,6 +5,8 @@ using GlassFences.Glass;
 using GlassFences.Interop;
 using GlassFences.Models;
 using GlassFences.Services;
+using GlassFences.ViewModels;
+using GlassFences.Views;
 
 namespace GlassFences;
 
@@ -37,6 +39,7 @@ internal sealed class AppHost : IDisposable
     private readonly DispatcherTimer _desktopCheckTimer;
     private readonly DispatcherTimer _screenChangeTimer;
     private DesktopDoubleClickWatcher? _doubleClickWatcher;
+    private SettingsWindow? _settingsWindow;
 
     public AppHost(AppPaths paths, string messageWindowTitle)
     {
@@ -57,6 +60,7 @@ internal sealed class AppHost : IDisposable
         _messageWindow = new ShellMessageWindow(messageWindowTitle);
         _fenceManager = new FenceManager(_config, _attacher, _iconLoader, _shellMenu, _glass, RequestSave);
         _desktopVisibility = new DesktopVisibilityController(_fenceManager);
+        _fenceManager.SettingsRequested += (_, _) => ShowSettings();
 
         _messageWindow.ShellRestarted += (_, _) =>
         {
@@ -199,10 +203,96 @@ internal sealed class AppHost : IDisposable
 
     private void HandleCommand(string command)
     {
-        if (command == CommandLineOptions.NewFenceCommand)
+        switch (command)
         {
-            User32.GetCursorPos(out var cursor);
-            _fenceManager.CreateFence(cursor);
+            case CommandLineOptions.NewFenceCommand:
+                User32.GetCursorPos(out var cursor);
+                _fenceManager.CreateFence(cursor);
+                break;
+            case CommandLineOptions.SettingsCommand:
+                ShowSettings();
+                break;
+        }
+    }
+
+    /// <summary>Opens the settings window, or brings it to the front when it is already open.</summary>
+    private void ShowSettings()
+    {
+        if (_settingsWindow is not null)
+        {
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+            {
+                _settingsWindow.WindowState = WindowState.Normal;
+            }
+
+            _settingsWindow.Activate();
+            return;
+        }
+
+        var theme = _glass.Theme;
+        var viewModel = new SettingsViewModel(
+            _config.Settings,
+            theme.AccentColor,
+            theme.IsLight ? GlassPalette.DefaultLightOpacity : GlassPalette.DefaultDarkOpacity,
+            IsStartupDisabledByWindows,
+            OnSettingsChanged);
+        _settingsWindow = new SettingsWindow(viewModel, _glass, _iconLoader, _paths.ConfigDirectory);
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+        _settingsWindow.Activate();
+    }
+
+    /// <summary>Applies a change made in the settings window and saves it.</summary>
+    private void OnSettingsChanged(SettingsArea area)
+    {
+        switch (area)
+        {
+            case SettingsArea.Startup:
+                ApplyStartupRegistration(isUserChange: true);
+                break;
+            case SettingsArea.DesktopMenu:
+                ApplyDesktopMenuRegistration();
+                break;
+            case SettingsArea.DoubleClickHide:
+                RestartDoubleClickWatcher();
+                break;
+            case SettingsArea.Glass:
+                _glass.SetStyle(GlassStyle.FromSettings(_config.Settings));
+                break;
+        }
+
+        RequestSave();
+    }
+
+    private void RestartDoubleClickWatcher()
+    {
+        _doubleClickWatcher?.Dispose();
+        _doubleClickWatcher = null;
+
+        // Without the double click, nothing would bring back what it hid.
+        if (!_config.Settings.IsDoubleClickHideEnabled && _desktopVisibility.IsHidden)
+        {
+            _desktopVisibility.SetHidden(false);
+        }
+
+        StartDoubleClickWatcher();
+    }
+
+    private bool IsStartupDisabledByWindows()
+    {
+        if (_paths.IsCustomConfigDirectory)
+        {
+            return false;
+        }
+
+        try
+        {
+            return StartupRegistration.ForCurrentUser.IsDisabledByUser();
+        }
+        catch (Exception exception) when (exception is SecurityException or IOException)
+        {
+            ErrorLog.Write("Reading the state of the logon entry", exception);
+            return false;
         }
     }
 

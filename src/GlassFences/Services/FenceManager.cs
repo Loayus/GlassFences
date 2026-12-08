@@ -45,6 +45,9 @@ internal sealed class FenceManager : IFenceHost, IDisposable
     /// <summary>Key of the screen configuration whose layout is currently applied.</summary>
     public string CurrentLayoutKey { get; private set; }
 
+    /// <summary>Raised when a fence asks for the settings window.</summary>
+    public event EventHandler? SettingsRequested;
+
     /// <summary>Opens a window for every configured fence.</summary>
     public void OpenAll()
     {
@@ -249,6 +252,9 @@ internal sealed class FenceManager : IFenceHost, IDisposable
 
         _requestSave();
     }
+
+    /// <inheritdoc />
+    public void ShowSettings() => SettingsRequested?.Invoke(this, EventArgs.Empty);
 
     private FenceWindow AddFence(string title, string folder, NativePoint? location)
     {

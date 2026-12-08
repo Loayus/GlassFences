@@ -15,6 +15,14 @@ public sealed class CommandLineOptionsTests
     }
 
     [Fact]
+    public void Parse_ReadsTheSettingsCommand()
+    {
+        var options = CommandLineOptions.Parse(new[] { "--SETTINGS" });
+
+        Assert.Equal(CommandLineOptions.SettingsCommand, options.Command);
+    }
+
+    [Fact]
     public void Parse_IgnoresUnknownArgumentsAndMissingValues()
     {
         var options = CommandLineOptions.Parse(new[] { "--whatever", "--config-dir" });

@@ -82,6 +82,7 @@ internal partial class FenceWindow
         menu.Items.Add(new Separator());
         menu.Items.Add(CreateMenuItem("Nouvelle fence", () => _host.CreateFence(cursor)));
         menu.Items.Add(CreateMenuItem("Nouvelle fence depuis un dossier…", () => _host.CreateFenceFromFolder(cursor)));
+        menu.Items.Add(CreateMenuItem("Paramètres…", _host.ShowSettings));
         menu.Items.Add(new Separator());
         menu.Items.Add(CreateMenuItem("Supprimer la fence", () => _host.DeleteFence(ViewModel.Id)));
         TrackMenu(menu);
