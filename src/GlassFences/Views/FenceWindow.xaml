@@ -2,6 +2,7 @@
         x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:glass="clr-namespace:GlassFences.Glass"
         Title="GlassFences"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -23,6 +24,8 @@
         <SolidColorBrush x:Key="Glass.HoverBrush" Color="#1FFFFFFF" />
         <SolidColorBrush x:Key="Glass.SelectionBrush" Color="#3DFFFFFF" />
         <SolidColorBrush x:Key="Glass.SelectionBorderBrush" Color="#59FFFFFF" />
+
+        <glass:SpringEase x:Key="HoverSpring" DampingRatio="0.55" Stiffness="12" />
     </Window.Resources>
 
     <Grid x:Name="ShadowMarginHost">
@@ -118,11 +121,34 @@
                                                 BorderThickness="1"
                                                 ToolTip="{Binding DisplayName}">
                                             <StackPanel>
-                                                <Image Source="{Binding Icon}"
-                                                       Width="{Binding DataContext.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                       Height="{Binding DataContext.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                       HorizontalAlignment="Center"
-                                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                                                <Grid HorizontalAlignment="Center">
+                                                    <!-- Soft light behind the icon while hovered -->
+                                                    <Ellipse x:Name="Halo"
+                                                             Opacity="0"
+                                                             IsHitTestVisible="False"
+                                                             RenderTransformOrigin="0.5,0.5">
+                                                        <Ellipse.Fill>
+                                                            <RadialGradientBrush>
+                                                                <GradientStop Color="#66FFFFFF" Offset="0" />
+                                                                <GradientStop Color="#1FFFFFFF" Offset="0.55" />
+                                                                <GradientStop Color="#00FFFFFF" Offset="1" />
+                                                            </RadialGradientBrush>
+                                                        </Ellipse.Fill>
+                                                        <Ellipse.RenderTransform>
+                                                            <ScaleTransform ScaleX="1.45" ScaleY="1.45" />
+                                                        </Ellipse.RenderTransform>
+                                                    </Ellipse>
+                                                    <Image x:Name="IconImage"
+                                                           Source="{Binding Icon}"
+                                                           Width="{Binding DataContext.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                           Height="{Binding DataContext.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                           RenderTransformOrigin="0.5,0.5"
+                                                           RenderOptions.BitmapScalingMode="HighQuality">
+                                                        <Image.RenderTransform>
+                                                            <ScaleTransform />
+                                                        </Image.RenderTransform>
+                                                    </Image>
+                                                </Grid>
                                                 <TextBlock Text="{Binding DisplayName}"
                                                            Margin="0,4,0,0"
                                                            MaxHeight="32"
@@ -136,6 +162,36 @@
                                         <DataTemplate.Triggers>
                                             <Trigger SourceName="ItemBorder" Property="IsMouseOver" Value="True">
                                                 <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Glass.HoverBrush}" />
+                                                <Trigger.EnterActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="IconImage"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                             To="1.08" Duration="0:0:0.45" EasingFunction="{StaticResource HoverSpring}" />
+                                                            <DoubleAnimation Storyboard.TargetName="IconImage"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                             To="1.08" Duration="0:0:0.45" EasingFunction="{StaticResource HoverSpring}" />
+                                                            <DoubleAnimation Storyboard.TargetName="Halo"
+                                                                             Storyboard.TargetProperty="Opacity"
+                                                                             To="1" Duration="0:0:0.2" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.EnterActions>
+                                                <Trigger.ExitActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="IconImage"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                             To="1" Duration="0:0:0.45" EasingFunction="{StaticResource HoverSpring}" />
+                                                            <DoubleAnimation Storyboard.TargetName="IconImage"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                             To="1" Duration="0:0:0.45" EasingFunction="{StaticResource HoverSpring}" />
+                                                            <DoubleAnimation Storyboard.TargetName="Halo"
+                                                                             Storyboard.TargetProperty="Opacity"
+                                                                             To="0" Duration="0:0:0.25" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.ExitActions>
                                             </Trigger>
                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                                 <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Glass.SelectionBrush}" />
