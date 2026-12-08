@@ -27,6 +27,7 @@
                         Background="Transparent"
                         MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown">
                     <TextBlock x:Name="TitleText"
+                               Text="{Binding Title}"
                                Margin="24,0"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
@@ -37,7 +38,82 @@
                                Foreground="White" />
                 </Border>
 
-                <Grid x:Name="ContentHost" Grid.Row="1" />
+                <Grid x:Name="ContentHost" Grid.Row="1">
+                    <ScrollViewer x:Name="ItemsScrollViewer"
+                                  Margin="8,0,4,12"
+                                  Focusable="False"
+                                  Background="Transparent"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  PreviewMouseLeftButtonDown="OnItemsPreviewMouseLeftButtonDown"
+                                  PreviewMouseLeftButtonUp="OnItemsPreviewMouseLeftButtonUp">
+                        <StackPanel>
+                            <ItemsControl x:Name="ItemsView" ItemsSource="{Binding Items}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="ItemBorder"
+                                                Width="{Binding DataContext.ItemWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                Margin="2"
+                                                Padding="4,6,4,4"
+                                                CornerRadius="10"
+                                                Background="Transparent"
+                                                BorderBrush="Transparent"
+                                                BorderThickness="1"
+                                                ToolTip="{Binding DisplayName}">
+                                            <StackPanel>
+                                                <Image Source="{Binding Icon}"
+                                                       Width="{Binding DataContext.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                       Height="{Binding DataContext.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                       HorizontalAlignment="Center"
+                                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                                                <TextBlock Text="{Binding DisplayName}"
+                                                           Margin="0,4,0,0"
+                                                           MaxHeight="32"
+                                                           FontSize="12"
+                                                           Foreground="White"
+                                                           TextAlignment="Center"
+                                                           TextWrapping="Wrap"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="ItemBorder" Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="ItemBorder" Property="Background" Value="#1AFFFFFF" />
+                                            </Trigger>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter TargetName="ItemBorder" Property="Background" Value="#33FFFFFF" />
+                                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#59FFFFFF" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock x:Name="HiddenItemsText"
+                                       Text="{Binding HiddenItemsMessage}"
+                                       Margin="0,6,0,0"
+                                       HorizontalAlignment="Center"
+                                       FontSize="11"
+                                       Foreground="#CCFFFFFF" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <TextBlock x:Name="PlaceholderText"
+                               Text="{Binding PlaceholderMessage}"
+                               Margin="20,0,20,24"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="#CCFFFFFF"
+                               IsHitTestVisible="False" />
+                </Grid>
             </Grid>
         </Border>
 

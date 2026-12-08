@@ -14,6 +14,7 @@ internal sealed class AppHost : IDisposable
     private readonly AppConfig _config;
     private readonly DesktopAttacher _attacher = new();
     private readonly ShellMessageWindow _messageWindow;
+    private readonly ShellIconLoader _iconLoader = new(Dispatcher.CurrentDispatcher);
     private readonly FenceManager _fenceManager;
     private readonly DispatcherTimer _saveTimer;
     private readonly DispatcherTimer _desktopCheckTimer;
@@ -31,7 +32,7 @@ internal sealed class AppHost : IDisposable
         _desktopCheckTimer.Tick += (_, _) => _fenceManager!.ReattachAll();
 
         _messageWindow = new ShellMessageWindow(messageWindowTitle);
-        _fenceManager = new FenceManager(_config, _attacher, RequestSave);
+        _fenceManager = new FenceManager(_config, _attacher, _iconLoader, RequestSave);
 
         _messageWindow.ShellRestarted += (_, _) => _fenceManager.ReattachAll();
         _messageWindow.CommandReceived += (_, command) => HandleCommand(command);
@@ -75,6 +76,7 @@ internal sealed class AppHost : IDisposable
         SaveNow();
         _fenceManager.Dispose();
         _messageWindow.Dispose();
+        _iconLoader.Dispose();
     }
 
     private void HandleCommand(string command)

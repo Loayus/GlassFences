@@ -25,6 +25,7 @@ public partial class FenceWindow : Window
         InitializeComponent();
         ShadowMarginHost.Margin = new Thickness(ShadowMarginDip);
         SourceInitialized += OnSourceInitialized;
+        DpiChanged += OnWindowDpiChanged;
     }
 
     /// <summary>Raised when the user finished moving or resizing the fence.</summary>
@@ -41,9 +42,6 @@ public partial class FenceWindow : Window
 
     /// <summary>Creates the native window without showing it, so it can be attached and positioned first.</summary>
     public nint EnsureHandle() => new WindowInteropHelper(this).EnsureHandle();
-
-    /// <summary>Sets the fence title shown in the header.</summary>
-    public void SetTitle(string title) => TitleText.Text = title;
 
     /// <summary>Moves and resizes the window so that its glass surface covers <paramref name="glassBounds"/>.</summary>
     public void ApplyGlassBounds(PixelRect glassBounds)
@@ -104,6 +102,8 @@ public partial class FenceWindow : Window
         nint exStyle = User32.GetWindowLongPtr(_source.Handle, User32.GwlExStyle);
         User32.SetWindowLongPtr(_source.Handle, User32.GwlExStyle,
             (exStyle | User32.WsExToolWindow) & ~(nint)User32.WsExAppWindow);
+
+        ViewModel?.SetDpiScale(CurrentDpiScale);
     }
 
     private nint WndProc(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)

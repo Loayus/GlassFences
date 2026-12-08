@@ -1,5 +1,6 @@
 using System.Windows.Threading;
 using GlassFences.Models;
+using GlassFences.ViewModels;
 using GlassFences.Views;
 
 namespace GlassFences.Services;
@@ -13,14 +14,16 @@ internal sealed class FenceManager : IDisposable
 
     private readonly AppConfig _config;
     private readonly DesktopAttacher _attacher;
+    private readonly IIconLoader _iconLoader;
     private readonly Action _requestSave;
     private readonly Dictionary<Guid, FenceWindow> _windows = new();
     private bool _isDisposing;
 
-    public FenceManager(AppConfig config, DesktopAttacher attacher, Action requestSave)
+    public FenceManager(AppConfig config, DesktopAttacher attacher, IIconLoader iconLoader, Action requestSave)
     {
         _config = config;
         _attacher = attacher;
+        _iconLoader = iconLoader;
         _requestSave = requestSave;
         CurrentLayoutKey = ScreenLayoutKey.Compute(MonitorService.GetMonitors());
     }
@@ -60,8 +63,8 @@ internal sealed class FenceManager : IDisposable
 
     private void Open(FenceConfig fence)
     {
-        var window = new FenceWindow();
-        window.SetTitle(fence.Title);
+        var viewModel = new FenceViewModel(fence, _iconLoader);
+        var window = new FenceWindow { DataContext = viewModel };
 
         nint hwnd = window.EnsureHandle();
         _attacher.Attach(hwnd);
@@ -73,11 +76,13 @@ internal sealed class FenceManager : IDisposable
         window.GlassBoundsCommitted += (_, _) => SaveBounds(fence.Id, window.GetGlassBounds());
         window.Closed += (_, _) => OnWindowClosed(fence, window, hwnd);
         _windows[fence.Id] = window;
+        viewModel.Start();
     }
 
     private void OnWindowClosed(FenceConfig fence, FenceWindow window, nint hwnd)
     {
         _attacher.Detach(hwnd);
+        window.ViewModel?.Dispose();
         if (_windows.TryGetValue(fence.Id, out var current) && current == window)
         {
             _windows.Remove(fence.Id);
