@@ -1,0 +1,54 @@
+// Example of %AppData%\GlassFences\config.json. Comments and trailing commas are accepted.
+{
+  "schemaVersion": 1,
+  "settings": {
+    // Parent folder of the folders created for new fences (default: %UserProfile%\GlassFences)
+    "fencesRootFolder": "C:\\Users\\Moi\\GlassFences",
+    "isStartWithWindowsEnabled": true,
+    // Adds "Nouvelle fence" to the right-click menu of the desktop
+    "isDesktopMenuEnabled": true,
+    "isDoubleClickHideEnabled": true,
+    "isSnappingEnabled": true,
+    "gridSize": 10,
+    "snapDistance": 14,
+    // system, light or dark
+    "appearance": "system",
+    // "accent" (Windows accent colour), "#RRGGBB", or remove the key for a neutral glass
+    "glassTint": "accent",
+    // Opacity of the tint from 0 to 1; remove the key for the automatic opacity
+    "glassOpacity": 0.3
+  },
+  "fences": [
+    {
+      "id": "3f2b8c1e-6a4d-4f0b-9c7e-1d2a3b4c5d6e",
+      "title": "Projets",
+      "folderPath": "C:\\Users\\Moi\\GlassFences\\Projets",
+      "isRolledUp": false,
+      "isAlwaysVisible": false
+    },
+    {
+      "id": "8a7b6c5d-4e3f-4a1b-8c2d-9e0f1a2b3c4d",
+      "title": "Téléchargements",
+      "folderPath": "C:\\Users\\Moi\\Downloads",
+      "isRolledUp": true,
+      "isAlwaysVisible": true
+    }
+  ],
+  // One layout per screen configuration: "WidthxHeight@X,Y*scale" for each monitor, separated by "|".
+  // Positions and sizes are in physical pixels; the primary monitor is always at 0,0.
+  "layouts": {
+    "1920x1080@0,0*1": {
+      "fenceBounds": {
+        "3f2b8c1e-6a4d-4f0b-9c7e-1d2a3b4c5d6e": { "x": 40, "y": 40, "width": 340, "height": 260 },
+        "8a7b6c5d-4e3f-4a1b-8c2d-9e0f1a2b3c4d": { "x": 1540, "y": 40, "width": 340, "height": 300 }
+      }
+    },
+    "1920x1080@0,0*1|2560x1440@1920,0*1.25": {
+      "fenceBounds": {
+        "3f2b8c1e-6a4d-4f0b-9c7e-1d2a3b4c5d6e": { "x": 40, "y": 40, "width": 340, "height": 260 },
+        "8a7b6c5d-4e3f-4a1b-8c2d-9e0f1a2b3c4d": { "x": 2000, "y": 60, "width": 425, "height": 375 }
+      }
+    }
+  },
+  "lastLayoutKey": "1920x1080@0,0*1"
+}
