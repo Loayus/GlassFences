@@ -44,27 +44,9 @@ internal partial class FenceWindow
         var colors = GlassPalette.Compute(glass.Theme, backdrop?.GetAverageColor(GetGlassBounds()), glass.TintColor, glass.Style.Opacity);
 
         _isBackdropShown = colors.IsBackdropVisible && backdrop is not null;
-        if (_isBackdropShown)
-        {
-            _backdropBrush.ImageSource = backdrop!.Image;
-            UpdateBackdropViewbox();
-            Resources["Glass.BaseBrush"] = _backdropBrush;
-            Resources["Glass.FillBrush"] = CreateBrush(colors.Fill);
-        }
-        else
-        {
-            _backdropBrush.ImageSource = null;
-            Resources["Glass.BaseBrush"] = CreateBrush(colors.Fill);
-            Resources["Glass.FillBrush"] = Brushes.Transparent;
-        }
-
-        Resources["Glass.ForegroundBrush"] = CreateBrush(colors.Foreground);
-        Resources["Glass.SecondaryForegroundBrush"] = CreateBrush(colors.SecondaryForeground);
-        Resources["Glass.HoverBrush"] = CreateBrush(colors.Hover);
-        Resources["Glass.SelectionBrush"] = CreateBrush(colors.Selection);
-        Resources["Glass.SelectionBorderBrush"] = CreateBrush(Color.FromArgb(0x59, colors.Foreground.R, colors.Foreground.G, colors.Foreground.B));
-        Resources["Glass.RimBrush"] = CreateRimBrush(colors);
-        Resources["Glass.SpecularBrush"] = CreateSpecularBrush(colors.Specular);
+        _backdropBrush.ImageSource = _isBackdropShown ? backdrop!.Image : null;
+        UpdateBackdropViewbox();
+        GlassBrushes.Apply(Resources, colors, _isBackdropShown ? _backdropBrush : null);
     }
 
     private void UpdateBackdropViewbox()
@@ -73,44 +55,5 @@ internal partial class FenceWindow
         {
             _backdropBrush.Viewbox = backdrop.GetViewbox(GetGlassBounds());
         }
-    }
-
-    private static Brush CreateRimBrush(GlassColors colors)
-    {
-        var middle = Color.FromArgb(
-            (byte)((colors.RimHighlight.A + colors.RimShade.A) / 2), colors.RimHighlight.R, colors.RimHighlight.G, colors.RimHighlight.B);
-        var brush = new LinearGradientBrush(
-            new GradientStopCollection
-            {
-                new(colors.RimHighlight, 0),
-                new(middle, 0.35),
-                new(colors.RimShade, 1),
-            },
-            new Point(0, 0),
-            new Point(1, 1));
-        brush.Freeze();
-        return brush;
-    }
-
-    private static Brush CreateSpecularBrush(Color specular)
-    {
-        var brush = new LinearGradientBrush(
-            new GradientStopCollection
-            {
-                new(specular, 0),
-                new(Color.FromArgb((byte)(specular.A / 4), specular.R, specular.G, specular.B), 0.18),
-                new(Color.FromArgb(0, specular.R, specular.G, specular.B), 0.5),
-            },
-            new Point(0, 0),
-            new Point(0, 1));
-        brush.Freeze();
-        return brush;
-    }
-
-    private static Brush CreateBrush(Color color)
-    {
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        return brush;
     }
 }
