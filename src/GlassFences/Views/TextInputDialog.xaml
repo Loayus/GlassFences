@@ -7,15 +7,21 @@
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         WindowStartupLocation="Manual"
-        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Background="{DynamicResource Theme.WindowBrush}"
+        Foreground="{DynamicResource Theme.ForegroundBrush}"
+        FontFamily="{StaticResource Theme.TextFont}"
         FontSize="13">
     <StackPanel Margin="20">
         <TextBlock x:Name="PromptText" Margin="0,0,0,10" TextWrapping="Wrap" />
-        <TextBox x:Name="InputBox" Padding="6,4" />
-        <TextBlock x:Name="ErrorText" Margin="0,6,0,0" Foreground="#C42B1C" TextWrapping="Wrap" Visibility="Collapsed" />
-        <StackPanel Margin="0,16,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
-            <Button x:Name="ConfirmButton" MinWidth="90" Padding="12,5" IsDefault="True" Click="OnConfirmClick" />
-            <Button MinWidth="90" Margin="8,0,0,0" Padding="12,5" IsCancel="True" Content="Annuler" />
+        <TextBox x:Name="InputBox" Style="{StaticResource Glass.TextBoxStyle}" />
+        <TextBlock x:Name="ErrorText"
+                   Margin="0,6,0,0"
+                   Foreground="{DynamicResource Theme.ErrorBrush}"
+                   TextWrapping="Wrap"
+                   Visibility="Collapsed" />
+        <StackPanel Margin="0,18,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button x:Name="ConfirmButton" Style="{StaticResource Glass.PrimaryButtonStyle}" IsDefault="True" Click="OnConfirmClick" />
+            <Button Margin="8,0,0,0" Style="{StaticResource Glass.ButtonStyle}" IsCancel="True" Content="Annuler" />
         </StackPanel>
     </StackPanel>
 </Window>

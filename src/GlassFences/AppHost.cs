@@ -1,4 +1,5 @@
 using System.Security;
+using System.Windows;
 using System.Windows.Threading;
 using GlassFences.Glass;
 using GlassFences.Interop;
@@ -50,6 +51,7 @@ internal sealed class AppHost : IDisposable
         _messageWindow.DisplayChanged += (_, _) => _glass.RefreshBackdrop();
         _messageWindow.SettingChanged += (_, _) => _glass.RefreshTheme();
         _messageWindow.CommandReceived += (_, command) => HandleCommand(command);
+        _glass.Changed += (_, _) => ApplyThemeResources(_glass.Theme);
     }
 
     /// <summary>Shows the fences and runs the optional start-up command.</summary>
@@ -57,6 +59,7 @@ internal sealed class AppHost : IDisposable
     {
         ApplyDesktopMenuRegistration();
         _glass.Start();
+        ApplyThemeResources(_glass.Theme);
         _fenceManager.OpenAll();
         _desktopCheckTimer.Start();
         if (command is not null)
@@ -96,6 +99,9 @@ internal sealed class AppHost : IDisposable
         _shellMenu.Dispose();
         _glass.Dispose();
     }
+
+    /// <summary>Updates the brushes of menus, tooltips and dialogs to the current Windows theme.</summary>
+    private static void ApplyThemeResources(GlassTheme theme) => ThemeResources.Apply(Application.Current.Resources, theme);
 
     private void HandleCommand(string command)
     {

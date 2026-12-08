@@ -73,6 +73,7 @@
                                    FontSize="13"
                                    Foreground="{DynamicResource Glass.ForegroundBrush}" />
                         <TextBox x:Name="TitleEditor"
+                                 Style="{StaticResource Glass.TextBoxStyle}"
                                  Margin="40,6"
                                  Padding="6,1"
                                  Visibility="Collapsed"

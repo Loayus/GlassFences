@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 using Microsoft.Win32;
 
 namespace GlassFences.Glass;
@@ -7,6 +8,7 @@ namespace GlassFences.Glass;
 internal sealed class ThemeService
 {
     private const string PersonalizeKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    private const string DwmKeyPath = @"Software\Microsoft\Windows\DWM";
 
     /// <summary>The settings read during the last refresh.</summary>
     public GlassTheme Current { get; private set; } = Read();
@@ -33,6 +35,22 @@ internal sealed class ThemeService
         using var key = Registry.CurrentUser.OpenSubKey(PersonalizeKeyPath);
         bool isLight = key?.GetValue("AppsUseLightTheme") is not int useLightTheme || useLightTheme != 0;
         bool isTransparencyEnabled = key?.GetValue("EnableTransparency") is not int enableTransparency || enableTransparency != 0;
-        return new GlassTheme(isLight, isTransparencyEnabled, SystemParameters.HighContrast, SystemColors.WindowColor, SystemColors.WindowTextColor);
+        return new GlassTheme(isLight, isTransparencyEnabled, SystemParameters.HighContrast, SystemColors.WindowColor, SystemColors.WindowTextColor)
+        {
+            AccentColor = ReadAccentColor(),
+        };
+    }
+
+    /// <summary>Reads the accent colour that DWM stores as 0xAABBGGRR.</summary>
+    private static Color ReadAccentColor()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(DwmKeyPath);
+        if (key?.GetValue("AccentColor") is int value)
+        {
+            uint abgr = unchecked((uint)value);
+            return Color.FromRgb((byte)(abgr & 0xFF), (byte)((abgr >> 8) & 0xFF), (byte)((abgr >> 16) & 0xFF));
+        }
+
+        return GlassTheme.DefaultAccentColor;
     }
 }
