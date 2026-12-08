@@ -314,7 +314,10 @@ internal sealed class FenceManager : IFenceHost, IDisposable
         var layout = GetOrCreateLayout(CurrentLayoutKey);
         if (layout.FenceBounds.TryGetValue(fence.Id, out var bounds) && !bounds.IsEmpty)
         {
-            return bounds;
+            // A hand-edited or outdated position must not leave the fence out of reach.
+            var visible = LayoutMapper.EnsureVisible(bounds, MonitorService.GetMonitors());
+            layout.FenceBounds[fence.Id] = visible;
+            return visible;
         }
 
         bounds = CreateDefaultBounds(_config.Fences.IndexOf(fence));
@@ -362,14 +365,59 @@ internal sealed class FenceManager : IFenceHost, IDisposable
         _requestSave();
     }
 
-    private ScreenLayout GetOrCreateLayout(string key)
+    /// <summary>Returns true when the monitors, their arrangement or their DPI differ from the applied layout.</summary>
+    public bool HasScreenConfigurationChanged() => ScreenLayoutKey.Compute(MonitorService.GetMonitors()) != CurrentLayoutKey;
+
+    /// <summary>
+    /// Switches to the layout of the current screen configuration, deriving it from the previous one the first time
+    /// this configuration is seen. Returns true when the layout changed.
+    /// </summary>
+    public bool RefreshScreenLayout()
     {
-        if (!_config.Layouts.TryGetValue(key, out var layout))
+        string key = ScreenLayoutKey.Compute(MonitorService.GetMonitors());
+        if (key == CurrentLayoutKey)
         {
-            layout = new ScreenLayout();
-            _config.Layouts[key] = layout;
+            return false;
         }
 
+        string previousKey = CurrentLayoutKey;
+        CurrentLayoutKey = key;
+        EnsureLayout(key, previousKey);
+        _config.LastLayoutKey = key;
+
+        foreach (var fence in _config.Fences)
+        {
+            if (_windows.TryGetValue(fence.Id, out var window))
+            {
+                window.ApplyGlassBounds(GetBounds(fence));
+            }
+        }
+
+        _requestSave();
+        return true;
+    }
+
+    private ScreenLayout GetOrCreateLayout(string key) => EnsureLayout(key, _config.LastLayoutKey);
+
+    /// <summary>Returns the layout of <paramref name="key"/>, creating it from the closest known layout if missing.</summary>
+    private ScreenLayout EnsureLayout(string key, string? preferredSourceKey)
+    {
+        if (_config.Layouts.TryGetValue(key, out var layout))
+        {
+            return layout;
+        }
+
+        layout = new ScreenLayout();
+        var source = preferredSourceKey is not null && _config.Layouts.TryGetValue(preferredSourceKey, out var preferred)
+            ? (Key: preferredSourceKey, Layout: preferred)
+            : _config.Layouts.Select(pair => (pair.Key, Layout: pair.Value)).MaxBy(pair => pair.Layout.FenceBounds.Count);
+
+        if (source.Layout is not null)
+        {
+            layout.FenceBounds = LayoutMapper.Map(source.Layout.FenceBounds, ScreenLayoutKey.Parse(source.Key), MonitorService.GetMonitors());
+        }
+
+        _config.Layouts[key] = layout;
         return layout;
     }
 }

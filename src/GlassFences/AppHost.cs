@@ -14,6 +14,9 @@ internal sealed class AppHost : IDisposable
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(400);
     private static readonly TimeSpan DesktopCheckInterval = TimeSpan.FromSeconds(3);
 
+    /// <summary>Windows sends several notifications while monitors are reconfigured: wait until things settle.</summary>
+    private static readonly TimeSpan ScreenSettleDelay = TimeSpan.FromSeconds(1.5);
+
     private readonly AppPaths _paths;
     private readonly ConfigService _configService;
     private readonly AppConfig _config;
@@ -26,6 +29,7 @@ internal sealed class AppHost : IDisposable
     private readonly DesktopVisibilityController _desktopVisibility;
     private readonly DispatcherTimer _saveTimer;
     private readonly DispatcherTimer _desktopCheckTimer;
+    private readonly DispatcherTimer _screenChangeTimer;
     private DesktopDoubleClickWatcher? _doubleClickWatcher;
 
     public AppHost(AppPaths paths, string messageWindowTitle)
@@ -39,7 +43,10 @@ internal sealed class AppHost : IDisposable
 
         // Explorer can move the desktop icons to a new window (wallpaper transitions) without any broadcast.
         _desktopCheckTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = DesktopCheckInterval };
-        _desktopCheckTimer.Tick += (_, _) => _fenceManager!.ReattachAll();
+        _desktopCheckTimer.Tick += (_, _) => OnDesktopCheck();
+
+        _screenChangeTimer = new DispatcherTimer { Interval = ScreenSettleDelay };
+        _screenChangeTimer.Tick += (_, _) => ApplyScreenChange();
 
         _messageWindow = new ShellMessageWindow(messageWindowTitle);
         _fenceManager = new FenceManager(_config, _attacher, _iconLoader, _shellMenu, _glass, RequestSave);
@@ -52,8 +59,16 @@ internal sealed class AppHost : IDisposable
             _desktopVisibility.ReapplyAfterShellRestart();
         };
         _messageWindow.WallpaperChanged += (_, _) => _glass.RefreshBackdrop();
-        _messageWindow.DisplayChanged += (_, _) => _glass.RefreshBackdrop();
-        _messageWindow.SettingChanged += (_, _) => _glass.RefreshTheme();
+        _messageWindow.DisplayChanged += (_, _) =>
+        {
+            _glass.RefreshBackdrop();
+            ScheduleScreenChange();
+        };
+        _messageWindow.SettingChanged += (_, _) =>
+        {
+            _glass.RefreshTheme();
+            ScheduleScreenChange();
+        };
         _messageWindow.CommandReceived += (_, command) => HandleCommand(command);
         _glass.Changed += (_, _) => ApplyThemeResources(_glass.Theme);
     }
@@ -102,6 +117,7 @@ internal sealed class AppHost : IDisposable
     public void Dispose()
     {
         _desktopCheckTimer.Stop();
+        _screenChangeTimer.Stop();
         _doubleClickWatcher?.Dispose();
         _desktopVisibility.RestoreIcons();
         SaveNow();
@@ -110,6 +126,33 @@ internal sealed class AppHost : IDisposable
         _iconLoader.Dispose();
         _shellMenu.Dispose();
         _glass.Dispose();
+    }
+
+    private void OnDesktopCheck()
+    {
+        _fenceManager.ReattachAll();
+
+        // DPI changes made in the Settings app do not always come with a broadcast.
+        if (_fenceManager.HasScreenConfigurationChanged())
+        {
+            ScheduleScreenChange();
+        }
+    }
+
+    private void ScheduleScreenChange()
+    {
+        // Restarting the timer on every notification applies the change once things have settled.
+        _screenChangeTimer.Stop();
+        _screenChangeTimer.Start();
+    }
+
+    private void ApplyScreenChange()
+    {
+        _screenChangeTimer.Stop();
+        if (_fenceManager.RefreshScreenLayout())
+        {
+            _glass.RefreshBackdrop();
+        }
     }
 
     /// <summary>Lets a double click on an empty area of the desktop hide or show the icons and fences.</summary>
