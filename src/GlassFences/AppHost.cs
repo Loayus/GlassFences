@@ -301,6 +301,9 @@ internal sealed class AppHost : IDisposable, ITrayMenuHost
             case SettingsArea.Glass:
                 _glass.SetStyle(GlassStyle.FromSettings(_config.Settings));
                 break;
+            case SettingsArea.IconSize:
+                _fenceManager.ApplyIconSize();
+                break;
         }
 
         RequestSave();

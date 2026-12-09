@@ -5,6 +5,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:GlassFences.ViewModels"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
         Title="Paramètres de GlassFences"
@@ -164,8 +165,11 @@
                 <Border x:Name="PreviewCard" Height="214" Margin="0,0,0,26" CornerRadius="16">
                     <Grid>
                         <Image x:Name="PreviewWallpaper" Stretch="UniformToFill" />
-                        <Grid x:Name="SampleFence" Width="340" Height="150" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Grid x:Name="SampleFence" MinWidth="340" MinHeight="150" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Grid.Resources>
+                                <!-- Size of the sample icons and of their cells, set from the icon size setting -->
+                                <sys:Double x:Key="Preview.IconSize">48</sys:Double>
+                                <sys:Double x:Key="Preview.ItemWidth">84</sys:Double>
                                 <!-- Placeholders until the colours of the preview are computed (see SettingsWindow.Preview.cs) -->
                                 <SolidColorBrush x:Key="Glass.BaseBrush" Color="#FF2B2B30" />
                                 <SolidColorBrush x:Key="Glass.FillBrush" Color="Transparent" />
@@ -192,20 +196,28 @@
                                            FontFamily="{StaticResource Theme.DisplayFont}"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource Glass.ForegroundBrush}" />
-                                <ItemsControl x:Name="SampleItems" Grid.Row="1" Margin="10,0,10,10" Focusable="False">
+                                <ItemsControl x:Name="SampleItems"
+                                              Grid.Row="1"
+                                              Margin="10,0,10,10"
+                                              HorizontalAlignment="Center"
+                                              Focusable="False">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <UniformGrid Rows="1" />
+                                            <StackPanel Orientation="Horizontal" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <StackPanel HorizontalAlignment="Center">
-                                                <Image Width="48" Height="48" Source="{Binding Icon}" />
+                                            <StackPanel Width="{DynamicResource Preview.ItemWidth}">
+                                                <Image Width="{DynamicResource Preview.IconSize}"
+                                                       Height="{DynamicResource Preview.IconSize}"
+                                                       Source="{Binding Icon}"
+                                                       RenderOptions.BitmapScalingMode="HighQuality" />
                                                 <TextBlock Margin="0,6,0,0"
                                                            HorizontalAlignment="Center"
                                                            Text="{Binding Name}"
                                                            FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"
                                                            Foreground="{DynamicResource Glass.ForegroundBrush}" />
                                             </StackPanel>
                                         </DataTemplate>
@@ -269,6 +281,27 @@
                                 <TextBlock Style="{StaticResource Settings.ValueStyle}" Text="{Binding OpacityText}" />
                             </StackPanel>
                             <TextBlock VerticalAlignment="Center" Style="{StaticResource Settings.LabelStyle}" Text="Opacité du verre" />
+                        </DockPanel>
+                        <Border Style="{StaticResource Settings.SeparatorStyle}" />
+                        <DockPanel Style="{StaticResource Settings.RowStyle}">
+                            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                                <!-- Steps of 8 px: each value reloads every icon of every fence -->
+                                <Slider Width="200"
+                                        Style="{StaticResource Glass.SliderStyle}"
+                                        Minimum="{x:Static vm:SettingsViewModel.MinimumIconSize}"
+                                        Maximum="{x:Static vm:SettingsViewModel.MaximumIconSize}"
+                                        SmallChange="8"
+                                        LargeChange="16"
+                                        TickFrequency="8"
+                                        IsSnapToTickEnabled="True"
+                                        Value="{Binding IconSize}"
+                                        AutomationProperties.Name="Taille des icônes" />
+                                <TextBlock Style="{StaticResource Settings.ValueStyle}" Text="{Binding IconSizeText}" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Settings.LabelStyle}" Text="Taille des icônes" />
+                                <TextBlock Style="{StaticResource Settings.DescriptionStyle}" Text="Dans toutes les fences" />
+                            </StackPanel>
                         </DockPanel>
                     </StackPanel>
                 </Border>

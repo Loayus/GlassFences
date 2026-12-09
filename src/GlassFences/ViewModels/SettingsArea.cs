@@ -18,6 +18,9 @@ internal enum SettingsArea
     /// <summary>Theme, tint and opacity of the glass.</summary>
     Glass,
 
+    /// <summary>Size of the icons in the fences.</summary>
+    IconSize,
+
     /// <summary>Folder of the new fences; read on each creation, nothing to apply.</summary>
     Folders,
 }

@@ -152,6 +152,28 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public void IconSize_IsRoundedKeptInRangeAndReported()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.IconSize = 63.6;
+        Assert.Equal(64, _settings.IconSize);
+        Assert.Equal("64 px", viewModel.IconSizeText);
+
+        viewModel.IconSize = 500;
+        Assert.Equal(AppSettings.MaximumIconSize, _settings.IconSize);
+        Assert.Equal(new[] { SettingsArea.IconSize, SettingsArea.IconSize }, _changes);
+    }
+
+    [Fact]
+    public void IconSize_OutOfRangeInTheConfiguration_IsShownWithinTheRange()
+    {
+        _settings.IconSize = 4;
+
+        Assert.Equal(AppSettings.MinimumIconSize, CreateViewModel().IconSize);
+    }
+
+    [Fact]
     public void FencesRootFolder_EmptyMeansTheDefaultFolder()
     {
         _settings.FencesRootFolder = @"D:\Fences";

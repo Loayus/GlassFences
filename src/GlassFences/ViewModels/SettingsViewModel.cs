@@ -19,6 +19,12 @@ internal sealed class SettingsViewModel : ObservableObject
     /// <summary>Highest manual opacity, in percent: above it the glass hardly lets the wallpaper through.</summary>
     public const double MaximumOpacityPercent = 85;
 
+    /// <summary>Bounds of the icon size slider, in device independent pixels.</summary>
+    public const double MinimumIconSize = AppSettings.MinimumIconSize;
+
+    /// <inheritdoc cref="MinimumIconSize" />
+    public const double MaximumIconSize = AppSettings.MaximumIconSize;
+
     private readonly AppSettings _settings;
     private readonly Action<SettingsArea> _onChanged;
     private readonly Func<bool> _isStartupDisabledByWindows;
@@ -174,6 +180,22 @@ internal sealed class SettingsViewModel : ObservableObject
     }
 
     public string OpacityText => string.Create(CultureInfo.GetCultureInfo("fr-FR"), $"{_opacityPercent:0} %");
+
+    /// <summary>Size of the icons in the fences, in device independent pixels; a double for the slider.</summary>
+    public double IconSize
+    {
+        get => AppSettings.ClampIconSize(_settings.IconSize);
+        set
+        {
+            int size = AppSettings.ClampIconSize((int)Math.Round(value));
+            if (Update(_settings.IconSize, size, (settings, newSize) => settings.IconSize = newSize, SettingsArea.IconSize))
+            {
+                OnPropertyChanged(nameof(IconSizeText));
+            }
+        }
+    }
+
+    public string IconSizeText => $"{IconSize} px";
 
     /// <summary>Folder chosen for the folders of new fences, or null for the default one.</summary>
     public string? FencesRootFolder

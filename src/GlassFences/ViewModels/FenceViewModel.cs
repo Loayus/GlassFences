@@ -14,6 +14,9 @@ internal sealed partial class FenceViewModel : ObservableObject, IDisposable
     /// <summary>Above this count the remaining items are not displayed, to keep the fence responsive.</summary>
     public const int MaxItems = 500;
 
+    /// <summary>Room around an icon in its grid cell, for its label, in device independent pixels.</summary>
+    public const double ItemPadding = 36;
+
     private const double DefaultIconSize = 48;
     private static readonly TimeSpan MissingFolderPollInterval = TimeSpan.FromSeconds(3);
 
@@ -65,7 +68,7 @@ internal sealed partial class FenceViewModel : ObservableObject, IDisposable
     public ObservableCollection<FenceItemViewModel> Items { get; } = new();
 
     /// <summary>Width of one cell of the icon grid, in device independent pixels.</summary>
-    public double ItemWidth => IconSize + 36;
+    public double ItemWidth => IconSize + ItemPadding;
 
     /// <summary>Message shown in place of the items when the folder is empty or missing.</summary>
     public string PlaceholderMessage => IsFolderMissing
