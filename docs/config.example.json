@@ -2,8 +2,8 @@
 {
   "schemaVersion": 1,
   "settings": {
-    // Parent folder of the folders created for new fences (default: %UserProfile%\GlassFences)
-    "fencesRootFolder": "C:\\Users\\Moi\\GlassFences",
+    // Parent folder of the folders created for new fences; remove the key to use the desktop
+    "fencesRootFolder": "D:\\Rangement\\Fences",
     "isStartWithWindowsEnabled": true,
     // Adds "Nouvelle fence" to the right-click menu of the desktop
     "isDesktopMenuEnabled": true,
@@ -24,7 +24,7 @@
     {
       "id": "3f2b8c1e-6a4d-4f0b-9c7e-1d2a3b4c5d6e",
       "title": "Projets",
-      "folderPath": "C:\\Users\\Moi\\GlassFences\\Projets",
+      "folderPath": "D:\\Rangement\\Fences\\Projets",
       "isRolledUp": false,
       "isAlwaysVisible": false
     },

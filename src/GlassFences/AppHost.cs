@@ -1,5 +1,6 @@
 using System.Security;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using GlassFences.Glass;
 using GlassFences.Interop;
@@ -47,6 +48,11 @@ internal sealed class AppHost : IDisposable, ITrayMenuHost
         _paths = paths;
         _configService = new ConfigService(paths.ConfigFilePath);
         _config = _configService.Load();
+        if (paths.IsCustomConfigDirectory)
+        {
+            // A test instance leaves the real desktop alone, the folders of its fences included.
+            _config.Settings.FencesRootFolder ??= Path.Combine(paths.ConfigDirectory, "Fences");
+        }
 
         _saveTimer = new DispatcherTimer { Interval = SaveDelay };
         _saveTimer.Tick += (_, _) => SaveNow();
@@ -95,6 +101,12 @@ internal sealed class AppHost : IDisposable, ITrayMenuHost
         if (!_paths.IsCustomConfigDirectory)
         {
             DesktopIcons.RestoreIfLeftHidden();
+
+            // Before the fences watch their folders.
+            if (FenceFolderMigration.Run(_config, AppPaths.LegacyFencesRoot, AppPaths.DefaultFencesRoot))
+            {
+                RequestSave();
+            }
         }
 
         _fenceManager.OpenAll();
@@ -277,11 +289,31 @@ internal sealed class AppHost : IDisposable, ITrayMenuHost
             theme.AccentColor,
             theme.IsLight ? GlassPalette.DefaultLightOpacity : GlassPalette.DefaultDarkOpacity,
             IsStartupDisabledByWindows,
-            OnSettingsChanged);
+            OnSettingsChanged,
+            CreateFenceFromSettings);
         _settingsWindow = new SettingsWindow(viewModel, _glass, _iconLoader, _paths.ConfigDirectory);
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
         _settingsWindow.Activate();
+    }
+
+    /// <summary>
+    /// Creates a fence beside the settings window. Fences stay under the other windows, so when the screen has no room
+    /// beside it, the window is minimized to show the new fence and its title, ready to be typed.
+    /// </summary>
+    private void CreateFenceFromSettings()
+    {
+        if (_settingsWindow is null)
+        {
+            return;
+        }
+
+        User32.GetWindowRect(new WindowInteropHelper(_settingsWindow).Handle, out var rect);
+        if (!_fenceManager.TryCreateFenceBeside(PixelRect.FromEdges(rect.Left, rect.Top, rect.Right, rect.Bottom)))
+        {
+            _settingsWindow.WindowState = WindowState.Minimized;
+            _fenceManager.CreateFence(null);
+        }
     }
 
     /// <summary>Applies a change made in the settings window and saves it.</summary>
