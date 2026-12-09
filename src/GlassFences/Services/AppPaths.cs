@@ -19,7 +19,9 @@ internal sealed class AppPaths
 
     public string ConfigFilePath => Path.Combine(ConfigDirectory, "config.json");
 
-    /// <summary>Default parent folder of the folders created for new fences.</summary>
-    public static string DefaultFencesRoot =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "GlassFences");
+    /// <summary>
+    /// Default parent folder of the folders created for new fences: the desktop, so that each fence also shows there
+    /// as a folder holding its files.
+    /// </summary>
+    public static string DefaultFencesRoot => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
 }
