@@ -48,6 +48,11 @@ internal sealed class AppHost : IDisposable, ITrayMenuHost
         _paths = paths;
         _configService = new ConfigService(paths.ConfigFilePath);
         _config = _configService.Load();
+        if (paths.IsCustomConfigDirectory)
+        {
+            // A test instance leaves the real desktop alone, the folders of its fences included.
+            _config.Settings.FencesRootFolder ??= Path.Combine(paths.ConfigDirectory, "Fences");
+        }
 
         _saveTimer = new DispatcherTimer { Interval = SaveDelay };
         _saveTimer.Tick += (_, _) => SaveNow();
@@ -96,6 +101,12 @@ internal sealed class AppHost : IDisposable, ITrayMenuHost
         if (!_paths.IsCustomConfigDirectory)
         {
             DesktopIcons.RestoreIfLeftHidden();
+
+            // Before the fences watch their folders.
+            if (FenceFolderMigration.Run(_config, AppPaths.LegacyFencesRoot, AppPaths.DefaultFencesRoot))
+            {
+                RequestSave();
+            }
         }
 
         _fenceManager.OpenAll();
