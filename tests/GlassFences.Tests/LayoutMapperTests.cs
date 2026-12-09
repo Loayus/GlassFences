@@ -85,6 +85,44 @@ public class LayoutMapperTests
         Assert.Equal(bounds, LayoutMapper.EnsureVisible(bounds, [Laptop]));
     }
 
+    [Fact]
+    public void SelectSource_NoLayoutYet_ReturnsNull()
+    {
+        var source = LayoutMapper.SelectSource(new Dictionary<string, ScreenLayout>(), preferredKey: null);
+
+        Assert.Null(source);
+    }
+
+    [Fact]
+    public void SelectSource_KnownPreferredKey_ReturnsThatLayout()
+    {
+        var preferred = new ScreenLayout();
+        var layouts = new Dictionary<string, ScreenLayout>
+        {
+            ["1920x1080@0,0*1"] = new() { FenceBounds = Single(new PixelRect(0, 0, 300, 200)) },
+            ["2560x1440@0,0*1"] = preferred,
+        };
+
+        var source = LayoutMapper.SelectSource(layouts, "2560x1440@0,0*1");
+
+        Assert.Equal("2560x1440@0,0*1", source?.Key);
+        Assert.Same(preferred, source?.Value);
+    }
+
+    [Fact]
+    public void SelectSource_UnknownPreferredKey_ReturnsTheLayoutWithTheMostFences()
+    {
+        var layouts = new Dictionary<string, ScreenLayout>
+        {
+            ["1920x1080@0,0*1"] = new(),
+            ["2560x1440@0,0*1"] = new() { FenceBounds = Single(new PixelRect(0, 0, 300, 200)) },
+        };
+
+        var source = LayoutMapper.SelectSource(layouts, "1280x720@0,0*1");
+
+        Assert.Equal("2560x1440@0,0*1", source?.Key);
+    }
+
     private static Dictionary<Guid, PixelRect> Single(PixelRect bounds) => new() { [FenceId] = bounds };
 
     private static MonitorDescriptor Monitor(int x, int y, int width, int height, double dpiScale)

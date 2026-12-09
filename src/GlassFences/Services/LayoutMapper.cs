@@ -11,6 +11,21 @@ internal static class LayoutMapper
     /// <summary>Share of a fence that must lie on a work area for it to count as visible.</summary>
     private const double MinimumVisibleShare = 0.3;
 
+    /// <summary>
+    /// Picks the layout to derive a new one from: the layout of <paramref name="preferredKey"/> when it exists,
+    /// otherwise the one holding the most fences. Returns null when there is no layout at all, as before the first fence.
+    /// </summary>
+    public static KeyValuePair<string, ScreenLayout>? SelectSource(IReadOnlyDictionary<string, ScreenLayout> layouts, string? preferredKey)
+    {
+        if (preferredKey is not null && layouts.TryGetValue(preferredKey, out var preferred))
+        {
+            return new KeyValuePair<string, ScreenLayout>(preferredKey, preferred);
+        }
+
+        // MaxBy throws on an empty sequence of structs instead of returning null.
+        return layouts.Count == 0 ? null : layouts.MaxBy(pair => pair.Value.FenceBounds.Count);
+    }
+
     /// <summary>Maps every fence of <paramref name="sourceBounds"/> from one monitor set to another.</summary>
     public static Dictionary<Guid, PixelRect> Map(
         IReadOnlyDictionary<Guid, PixelRect> sourceBounds,

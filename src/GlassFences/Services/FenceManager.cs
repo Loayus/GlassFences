@@ -414,13 +414,9 @@ internal sealed class FenceManager : IFenceHost, IDisposable
         }
 
         layout = new ScreenLayout();
-        var source = preferredSourceKey is not null && _config.Layouts.TryGetValue(preferredSourceKey, out var preferred)
-            ? (Key: preferredSourceKey, Layout: preferred)
-            : _config.Layouts.Select(pair => (pair.Key, Layout: pair.Value)).MaxBy(pair => pair.Layout.FenceBounds.Count);
-
-        if (source.Layout is not null)
+        if (LayoutMapper.SelectSource(_config.Layouts, preferredSourceKey) is { } source)
         {
-            layout.FenceBounds = LayoutMapper.Map(source.Layout.FenceBounds, ScreenLayoutKey.Parse(source.Key), MonitorService.GetMonitors());
+            layout.FenceBounds = LayoutMapper.Map(source.Value.FenceBounds, ScreenLayoutKey.Parse(source.Key), MonitorService.GetMonitors());
         }
 
         _config.Layouts[key] = layout;
