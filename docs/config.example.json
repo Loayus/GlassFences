@@ -16,7 +16,9 @@
     // "accent" (Windows accent colour), "#RRGGBB", or remove the key for a neutral glass
     "glassTint": "accent",
     // Opacity of the tint from 0 to 1; remove the key for the automatic opacity
-    "glassOpacity": 0.3
+    "glassOpacity": 0.3,
+    // Size of the icons in the fences, from 24 to 96 device independent pixels
+    "iconSize": 48
   },
   "fences": [
     {
