@@ -24,4 +24,8 @@ internal sealed class AppPaths
     /// as a folder holding its files.
     /// </summary>
     public static string DefaultFencesRoot => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+
+    /// <summary>Where earlier versions created the folders of new fences; see <see cref="FenceFolderMigration" />.</summary>
+    public static string LegacyFencesRoot =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "GlassFences");
 }

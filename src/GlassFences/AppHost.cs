@@ -101,6 +101,12 @@ internal sealed class AppHost : IDisposable, ITrayMenuHost
         if (!_paths.IsCustomConfigDirectory)
         {
             DesktopIcons.RestoreIfLeftHidden();
+
+            // Before the fences watch their folders.
+            if (FenceFolderMigration.Run(_config, AppPaths.LegacyFencesRoot, AppPaths.DefaultFencesRoot))
+            {
+                RequestSave();
+            }
         }
 
         _fenceManager.OpenAll();
