@@ -19,10 +19,20 @@ Les fences sont des zones en verre posées sur le bureau. Chacune affiche le con
 
 GlassFences ne supprime **jamais** de fichier. Supprimer une fence ne supprime pas son dossier.
 
-## Prérequis
+## Téléchargement
+
+**[Télécharger GlassFences.exe](https://github.com/Loayus/GlassFences/releases/latest/download/GlassFences.exe)** (Windows 10 22H2 ou Windows 11, 64 bits, aucune installation)
+
+- Ce lien donne toujours la dernière version. Elle est compilée et testée automatiquement à chaque mise à jour de la branche `main`.
+- Les versions précédentes se trouvent dans les [releases](https://github.com/Loayus/GlassFences/releases).
+- L'exécutable n'est pas signé. Au premier lancement, Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » : cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».
+- Placez l'exécutable dans un dossier stable, par exemple `%LocalAppData%\Programs\GlassFences`, avant d'activer le lancement au démarrage. Le démarrage pointe vers l'endroit d'où il a été lancé.
+- L'exécutable ne se met pas à jour tout seul. Pour passer à une nouvelle version, quittez GlassFences depuis la zone de notification, remplacez le fichier, puis relancez-le. La configuration est conservée.
+
+## Prérequis pour compiler
 
 - Windows 10 22H2 ou Windows 11
-- [SDK .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0) (pour compiler)
+- [SDK .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0)
 
 ## Compilation
 
