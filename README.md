@@ -19,6 +19,8 @@ Les fences sont des zones en verre posées sur le bureau. Chacune affiche le con
 
 GlassFences ne supprime **jamais** de fichier. Supprimer une fence ne supprime pas son dossier.
 
+Le dossier d'une fence sur le Bureau contient ses fichiers : le supprimer met ces fichiers à la corbeille.
+
 ## Téléchargement
 
 **[Télécharger GlassFences.exe](https://github.com/Loayus/GlassFences/releases/latest/download/GlassFences.exe)** (Windows 10 22H2 ou Windows 11, 64 bits, aucune installation)
@@ -53,7 +55,7 @@ dotnet test
 ## Utilisation
 
 - **Créer une fence** : clic droit sur le bureau puis « Nouvelle fence ». Sous Windows 11, l'entrée se trouve dans « Afficher plus d'options ». « Nouvelle fence » se trouve aussi dans le menu de l'icône de la zone de notification, dans le menu d'une fence et en haut des paramètres.
-  - Chaque nouvelle fence reçoit son propre dossier dans `%UserProfile%\GlassFences`.
+  - Chaque nouvelle fence reçoit son propre dossier sur le Bureau, du même nom que la fence : ce que vous glissez dans la fence reste donc sur le Bureau, dans ce dossier. Les dossiers créés par les versions précédentes dans `%UserProfile%\GlassFences` y sont déplacés au lancement.
   - « Nouvelle fence depuis un dossier… » affiche un dossier existant.
 - **Déplacer** : glissez la barre de titre. **Redimensionner** : glissez un bord ou un coin.
 - **Renommer, changer de dossier, supprimer** : clic droit sur le titre d'une fence.
@@ -83,7 +85,7 @@ Un exemple commenté se trouve dans [docs/config.example.json](docs/config.examp
 | `settings.glassTint` | `accent` (couleur d'accentuation de Windows), `#RRGGBB`, ou absent pour un verre neutre |
 | `settings.glassOpacity` | Opacité de la teinte, de 0 à 1 ; absent = automatique |
 | `settings.iconSize` | Taille des icônes dans les fences, de 24 à 96 (48 par défaut) |
-| `settings.fencesRootFolder` | Dossier parent des dossiers créés pour les nouvelles fences |
+| `settings.fencesRootFolder` | Dossier parent des dossiers créés pour les nouvelles fences ; absent = le Bureau |
 | `fences[].folderPath` | Dossier affiché par la fence |
 | `layouts` | Position et taille de chaque fence en pixels physiques, une disposition par configuration d'écrans (`LxH@X,Y*échelle`, séparées par `\|`) |
 
