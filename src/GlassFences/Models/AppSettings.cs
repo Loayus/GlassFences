@@ -3,6 +3,12 @@ namespace GlassFences.Models;
 /// <summary>Global, user-editable application settings.</summary>
 public sealed class AppSettings
 {
+    /// <summary>Smallest icon size offered, in device independent pixels.</summary>
+    public const int MinimumIconSize = 24;
+
+    /// <summary>Largest icon size offered, in device independent pixels.</summary>
+    public const int MaximumIconSize = 96;
+
     /// <summary>Folder in which new fences create their own folder. Null means the default location.</summary>
     public string? FencesRootFolder { get; set; }
 
@@ -35,4 +41,10 @@ public sealed class AppSettings
 
     /// <summary>Opacity of the tint, from 0 to 1, or null for the default of the theme.</summary>
     public double? GlassOpacity { get; set; }
+
+    /// <summary>Size of the icons in the fences, in device independent pixels.</summary>
+    public int IconSize { get; set; } = 48;
+
+    /// <summary>Keeps an icon size, possibly edited by hand in the configuration, within the supported range.</summary>
+    public static int ClampIconSize(int size) => Math.Clamp(size, MinimumIconSize, MaximumIconSize);
 }

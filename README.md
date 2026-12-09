@@ -15,7 +15,7 @@ Les fences sont des zones en verre posées sur le bureau. Chacune affiche le con
 - **Style Liquid Glass** : fond d'écran flouté et saturé, reflet, liseré lumineux, ombre douce et animations à ressort.
   - Le verre suit le thème clair ou sombre, et la teinte est personnalisable.
   - Les fences respectent le réglage « Effets de transparence » de Windows.
-- **Paramètres** : fenêtre en verre avec interrupteurs et aperçu en direct.
+- **Paramètres** : fenêtre en verre avec interrupteurs et aperçu en direct, dont la taille des icônes des fences.
 
 GlassFences ne supprime **jamais** de fichier. Supprimer une fence ne supprime pas son dossier.
 
@@ -82,6 +82,7 @@ Un exemple commenté se trouve dans [docs/config.example.json](docs/config.examp
 | `settings.appearance` | `system`, `light` ou `dark` |
 | `settings.glassTint` | `accent` (couleur d'accentuation de Windows), `#RRGGBB`, ou absent pour un verre neutre |
 | `settings.glassOpacity` | Opacité de la teinte, de 0 à 1 ; absent = automatique |
+| `settings.iconSize` | Taille des icônes dans les fences, de 24 à 96 (48 par défaut) |
 | `settings.fencesRootFolder` | Dossier parent des dossiers créés pour les nouvelles fences |
 | `fences[].folderPath` | Dossier affiché par la fence |
 | `layouts` | Position et taille de chaque fence en pixels physiques, une disposition par configuration d'écrans (`LxH@X,Y*échelle`, séparées par `\|`) |

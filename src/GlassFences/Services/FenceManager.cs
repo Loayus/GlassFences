@@ -42,6 +42,8 @@ internal sealed class FenceManager : IFenceHost, IDisposable
     /// <inheritdoc />
     public GlassEnvironment Glass { get; }
 
+    private double ConfiguredIconSize => AppSettings.ClampIconSize(_config.Settings.IconSize);
+
     /// <summary>Key of the screen configuration whose layout is currently applied.</summary>
     public string CurrentLayoutKey { get; private set; }
 
@@ -54,6 +56,15 @@ internal sealed class FenceManager : IFenceHost, IDisposable
         foreach (var fence in _config.Fences)
         {
             Open(fence);
+        }
+    }
+
+    /// <summary>Resizes the icons of every open fence to the size chosen in the settings.</summary>
+    public void ApplyIconSize()
+    {
+        foreach (var window in _windows.Values)
+        {
+            window.ViewModel.IconSize = ConfiguredIconSize;
         }
     }
 
@@ -80,7 +91,8 @@ internal sealed class FenceManager : IFenceHost, IDisposable
 
     private FenceWindow Open(FenceConfig fence)
     {
-        var viewModel = new FenceViewModel(fence, _iconLoader);
+        // Set before the folder is read, so that the icons are loaded once, at the right size.
+        var viewModel = new FenceViewModel(fence, _iconLoader) { IconSize = ConfiguredIconSize };
         var window = new FenceWindow(viewModel, this);
 
         nint hwnd = window.EnsureHandle();

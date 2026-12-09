@@ -15,7 +15,6 @@ namespace GlassFences.Views;
 internal partial class SettingsWindow
 {
     private const double PreviewCornerRadius = 16;
-    private const double SampleIconSizeDip = 48;
 
     /// <summary>Wide enough for a sharp card on high DPI screens, small enough to decode quickly.</summary>
     private const int PreviewWallpaperDecodeWidth = 1280;
@@ -26,6 +25,8 @@ internal partial class SettingsWindow
         Stretch = Stretch.Fill,
     };
 
+    private readonly List<(PreviewItemViewModel Item, string Path)> _sampleItems = new();
+    private IIconLoader? _sampleIconLoader;
     private MonitorDescriptor? _previewMonitor;
     private WallpaperBackdrop? _previewedBackdrop;
     private bool _isPreviewWallpaperLoaded;
@@ -36,12 +37,25 @@ internal partial class SettingsWindow
         var monitors = MonitorService.GetMonitors();
         _previewMonitor = monitors.Count > 0 ? monitors[0] : null;
 
-        LoadSampleItems(iconLoader);
+        _sampleIconLoader = iconLoader;
+        LoadSampleItems();
+        ApplySampleIconSize();
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.IconSize))
+            {
+                ApplySampleIconSize();
+            }
+        };
+
         PreviewCard.SizeChanged += (_, e) =>
         {
             PreviewCard.Clip = new RectangleGeometry(new Rect(e.NewSize), PreviewCornerRadius, PreviewCornerRadius);
             UpdatePreview();
         };
+
+        // Bigger icons make a bigger sample fence, over another part of the wallpaper.
+        SampleFence.SizeChanged += (_, _) => UpdatePreview();
     }
 
     /// <summary>Redraws the sample fence with the current glass; reloads the wallpaper when it changed.</summary>
@@ -134,10 +148,9 @@ internal partial class SettingsWindow
             (int)Math.Round(fence.Height / scale));
     }
 
-    /// <summary>Fills the sample fence with the user's own library folders, with their real icons.</summary>
-    private void LoadSampleItems(IIconLoader iconLoader)
+    /// <summary>Fills the sample fence with the user's own library folders; their icons come from <see cref="ApplySampleIconSize" />.</summary>
+    private void LoadSampleItems()
     {
-        int iconPixelSize = (int)Math.Round(SampleIconSizeDip * (_previewMonitor?.DpiScale ?? 1));
         var folders = new (string Name, Environment.SpecialFolder Folder)[]
         {
             ("Documents", Environment.SpecialFolder.MyDocuments),
@@ -146,20 +159,30 @@ internal partial class SettingsWindow
             ("Vidéos", Environment.SpecialFolder.MyVideos),
         };
 
-        var items = new List<PreviewItemViewModel>();
         foreach (var (name, folder) in folders)
         {
             string path = Environment.GetFolderPath(folder);
-            if (!Directory.Exists(path))
+            if (Directory.Exists(path))
             {
-                continue;
+                _sampleItems.Add((new PreviewItemViewModel(name), path));
             }
-
-            var item = new PreviewItemViewModel(name);
-            iconLoader.Request(path, iconPixelSize, icon => item.Icon = icon);
-            items.Add(item);
         }
 
-        SampleItems.ItemsSource = items;
+        SampleItems.ItemsSource = _sampleItems.Select(sample => sample.Item).ToList();
+    }
+
+    /// <summary>Sizes the sample icons like the icons of the fences, and loads them sharp at that size.</summary>
+    private void ApplySampleIconSize()
+    {
+        double size = _viewModel.IconSize;
+        SampleFence.Resources["Preview.IconSize"] = size;
+        SampleFence.Resources["Preview.ItemWidth"] = size + FenceViewModel.ItemPadding;
+
+        int pixelSize = (int)Math.Round(size * (_previewMonitor?.DpiScale ?? 1));
+        foreach (var (item, path) in _sampleItems)
+        {
+            // Keep the previous icon until the new one is ready, so that the preview does not flicker.
+            _sampleIconLoader?.Request(path, pixelSize, icon => item.Icon = icon ?? item.Icon);
+        }
     }
 }
