@@ -138,7 +138,27 @@ internal sealed class FenceManager : IFenceHost, IDisposable
 
 
     /// <inheritdoc />
-    public void CreateFence(NativePoint? location)
+    public void CreateFence(NativePoint? location) => CreateFenceAt(GetNewFenceBounds(location));
+
+    /// <summary>
+    /// Creates a fence beside <paramref name="window"/> (in physical pixels), where that window does not hide it.
+    /// Returns false, without creating anything, when its screen has no room beside it.
+    /// </summary>
+    public bool TryCreateFenceBeside(PixelRect window)
+    {
+        var monitor = MonitorService.GetMonitorForPoint(window.CenterX, window.CenterY);
+        var bounds = FencePlacement.FindBeside(
+            window, monitor.WorkArea, (int)(DefaultWidthDip * monitor.DpiScale), (int)(DefaultHeightDip * monitor.DpiScale));
+        if (bounds is null)
+        {
+            return false;
+        }
+
+        CreateFenceAt(bounds.Value);
+        return true;
+    }
+
+    private void CreateFenceAt(PixelRect bounds)
     {
         string root = _config.Settings.FencesRootFolder ?? AppPaths.DefaultFencesRoot;
         string title = FenceNaming.GetUniqueTitle(_config.Fences.Select(fence => fence.Title));
@@ -155,7 +175,7 @@ internal sealed class FenceManager : IFenceHost, IDisposable
             return;
         }
 
-        AddFence(title, folder, location).BeginTitleEdit();
+        AddFence(title, folder, bounds).BeginTitleEdit();
     }
 
     /// <inheritdoc />
@@ -164,7 +184,7 @@ internal sealed class FenceManager : IFenceHost, IDisposable
         string? folder = PickFolder("Choisir le dossier à afficher dans la nouvelle fence", null);
         if (folder is not null)
         {
-            AddFence(Path.GetFileName(folder) is { Length: > 0 } name ? name : folder, folder, location);
+            AddFence(Path.GetFileName(folder) is { Length: > 0 } name ? name : folder, folder, GetNewFenceBounds(location));
         }
     }
 
@@ -268,16 +288,18 @@ internal sealed class FenceManager : IFenceHost, IDisposable
     /// <inheritdoc />
     public void ShowSettings() => SettingsRequested?.Invoke(this, EventArgs.Empty);
 
-    private FenceWindow AddFence(string title, string folder, NativePoint? location)
+    private FenceWindow AddFence(string title, string folder, PixelRect bounds)
     {
         var fence = new FenceConfig { Title = title, FolderPath = folder };
         _config.Fences.Add(fence);
-        GetOrCreateLayout(CurrentLayoutKey).FenceBounds[fence.Id] = location is { } point
-            ? CreateBoundsAround(point)
-            : CreateDefaultBounds(_config.Fences.Count - 1);
+        GetOrCreateLayout(CurrentLayoutKey).FenceBounds[fence.Id] = bounds;
         _requestSave();
         return Open(fence);
     }
+
+    /// <summary>Bounds of a new fence: around <paramref name="location"/>, or cascaded on the primary monitor.</summary>
+    private PixelRect GetNewFenceBounds(NativePoint? location) =>
+        location is { } point ? CreateBoundsAround(point) : CreateDefaultBounds(_config.Fences.Count);
 
     private static PixelRect CreateBoundsAround(NativePoint point)
     {

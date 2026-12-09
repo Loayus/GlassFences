@@ -52,7 +52,7 @@ dotnet test
 
 ## Utilisation
 
-- **Créer une fence** : clic droit sur le bureau puis « Nouvelle fence ». Sous Windows 11, l'entrée se trouve dans « Afficher plus d'options ». La fence est aussi accessible depuis l'icône de la zone de notification ou le menu d'une fence.
+- **Créer une fence** : clic droit sur le bureau puis « Nouvelle fence ». Sous Windows 11, l'entrée se trouve dans « Afficher plus d'options ». « Nouvelle fence » se trouve aussi dans le menu de l'icône de la zone de notification, dans le menu d'une fence et en haut des paramètres.
   - Chaque nouvelle fence reçoit son propre dossier dans `%UserProfile%\GlassFences`.
   - « Nouvelle fence depuis un dossier… » affiche un dossier existant.
 - **Déplacer** : glissez la barre de titre. **Redimensionner** : glissez un bord ou un coin.

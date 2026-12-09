@@ -10,6 +10,7 @@ public sealed class SettingsViewModelTests
 
     private readonly AppSettings _settings = new();
     private readonly List<SettingsArea> _changes = new();
+    private int _createdFences;
 
     [Fact]
     public void Switches_UpdateTheSettingsAndReportTheirArea()
@@ -203,6 +204,17 @@ public sealed class SettingsViewModelTests
         Assert.False(viewModel.IsStartupBlockedByWindows);
     }
 
+    [Fact]
+    public void CreateFenceCommand_CreatesAFenceWithoutChangingTheSettings()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.CreateFenceCommand.Execute(null);
+
+        Assert.Equal(1, _createdFences);
+        Assert.Empty(_changes);
+    }
+
     private SettingsViewModel CreateViewModel(double defaultOpacity = 0.3, Func<bool>? isStartupDisabledByWindows = null) =>
-        new(_settings, Accent, defaultOpacity, isStartupDisabledByWindows ?? (() => false), _changes.Add);
+        new(_settings, Accent, defaultOpacity, isStartupDisabledByWindows ?? (() => false), _changes.Add, () => _createdFences++);
 }
