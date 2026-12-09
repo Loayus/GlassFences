@@ -32,4 +32,25 @@ public sealed class ScreenLayoutKeyTests
 
         Assert.NotEqual(ScreenLayoutKey.Compute(new[] { Primary }), ScreenLayoutKey.Compute(new[] { rescaled }));
     }
+
+    [Fact]
+    public void Parse_RebuildsTheMonitorsOfAKey()
+    {
+        var monitors = ScreenLayoutKey.Parse(ScreenLayoutKey.Compute(new[] { Primary, Secondary }));
+
+        Assert.Equal(2, monitors.Count);
+        var primary = Assert.Single(monitors, monitor => monitor.IsPrimary);
+        Assert.Equal(Primary.Bounds, primary.Bounds);
+        Assert.Equal(1.5, primary.DpiScale);
+        Assert.Contains(monitors, monitor => monitor.Bounds == Secondary.Bounds && monitor.DpiScale == 1.0 && !monitor.IsPrimary);
+    }
+
+    [Fact]
+    public void Parse_SkipsMalformedParts()
+    {
+        var monitors = ScreenLayoutKey.Parse("garbage|1920x1080@0,0*1.25|10x@1,2*3");
+
+        var monitor = Assert.Single(monitors);
+        Assert.Equal(new PixelRect(0, 0, 1920, 1080), monitor.Bounds);
+    }
 }

@@ -22,9 +22,11 @@ public partial class App : Application
         _singleInstance = new SingleInstanceService(paths);
         if (!_singleInstance.TryAcquire())
         {
-            if (options.Command is not null)
+            // Launching the executable again while it runs shows its settings, the only window it has.
+            string? command = options.Command ?? (options.IsStartupLaunch ? null : CommandLineOptions.SettingsCommand);
+            if (command is not null)
             {
-                _singleInstance.ForwardCommand(options.Command);
+                _singleInstance.ForwardCommand(command);
             }
 
             Shutdown();

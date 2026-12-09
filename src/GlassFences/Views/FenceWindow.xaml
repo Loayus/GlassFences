@@ -1,6 +1,8 @@
 <Window x:Class="GlassFences.Views.FenceWindow"
+        x:ClassModifier="internal"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:glass="clr-namespace:GlassFences.Glass"
         Title="GlassFences"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -11,20 +13,256 @@
         UseLayoutRounding="True"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         Width="320" Height="240">
+    <Window.Resources>
+        <!-- Placeholders until the colours computed for this fence are applied (see FenceWindow.Glass.cs) -->
+        <SolidColorBrush x:Key="Glass.BaseBrush" Color="#FF2B2B30" />
+        <SolidColorBrush x:Key="Glass.FillBrush" Color="Transparent" />
+        <SolidColorBrush x:Key="Glass.SpecularBrush" Color="Transparent" />
+        <SolidColorBrush x:Key="Glass.RimBrush" Color="#40FFFFFF" />
+        <SolidColorBrush x:Key="Glass.ForegroundBrush" Color="White" />
+        <SolidColorBrush x:Key="Glass.SecondaryForegroundBrush" Color="#CCFFFFFF" />
+        <SolidColorBrush x:Key="Glass.HoverBrush" Color="#1FFFFFFF" />
+        <SolidColorBrush x:Key="Glass.SelectionBrush" Color="#3DFFFFFF" />
+        <SolidColorBrush x:Key="Glass.SelectionBorderBrush" Color="#59FFFFFF" />
+
+        <glass:SpringEase x:Key="HoverSpring" DampingRatio="0.55" Stiffness="12" />
+    </Window.Resources>
+
     <Grid x:Name="ShadowMarginHost">
+        <!-- Frosted wallpaper (or opaque surface) casting the soft shadow -->
+        <Border x:Name="BackdropLayer"
+                CornerRadius="22"
+                Background="{DynamicResource Glass.BaseBrush}"
+                IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="30" ShadowDepth="4" Direction="270" Opacity="0.2" Color="Black" />
+            </Border.Effect>
+        </Border>
+
+        <!-- Tint; it also receives the mouse and the drops for the whole surface -->
         <Border x:Name="GlassBorder"
                 CornerRadius="22"
-                Background="#66FFFFFF"
-                BorderBrush="#66FFFFFF"
-                BorderThickness="1">
-            <TextBlock x:Name="TitleText"
-                       Margin="0,9,0,0"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Top"
-                       FontFamily="Segoe UI Variable Display, Segoe UI"
-                       FontWeight="SemiBold"
-                       FontSize="13"
-                       Foreground="White" />
+                Background="{DynamicResource Glass.FillBrush}"
+                AllowDrop="True"
+                DragEnter="OnGlassDragOver"
+                DragOver="OnGlassDragOver"
+                DragLeave="OnGlassDragLeave"
+                Drop="OnGlassDrop">
+            <Grid x:Name="GlassContent">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="38" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Specular highlight: light falling on the top of the glass -->
+                <Border Grid.RowSpan="2" Background="{DynamicResource Glass.SpecularBrush}" IsHitTestVisible="False" />
+
+                <Border x:Name="TitleBar"
+                        Background="Transparent"
+                        MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown"
+                        MouseRightButtonUp="OnTitleBarMouseRightButtonUp">
+                    <Grid>
+                        <TextBlock x:Name="TitleText"
+                                   Text="{Binding Title}"
+                                   Margin="24,0"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   FontFamily="Segoe UI Variable Display, Segoe UI"
+                                   FontWeight="SemiBold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource Glass.ForegroundBrush}" />
+                        <TextBox x:Name="TitleEditor"
+                                 Style="{StaticResource Glass.TextBoxStyle}"
+                                 Margin="40,6"
+                                 Padding="6,1"
+                                 Visibility="Collapsed"
+                                 HorizontalContentAlignment="Center"
+                                 VerticalContentAlignment="Center"
+                                 FontFamily="Segoe UI Variable Display, Segoe UI"
+                                 FontWeight="SemiBold"
+                                 FontSize="13"
+                                 Foreground="{DynamicResource Glass.ForegroundBrush}"
+                                 CaretBrush="{DynamicResource Glass.ForegroundBrush}"
+                                 Background="{DynamicResource Glass.SelectionBrush}"
+                                 BorderBrush="{DynamicResource Glass.SelectionBorderBrush}"
+                                 BorderThickness="1"
+                                 KeyDown="OnTitleEditorKeyDown"
+                                 LostKeyboardFocus="OnTitleEditorLostKeyboardFocus" />
+                    </Grid>
+                </Border>
+
+                <Grid x:Name="ContentHost" Grid.Row="1">
+                    <ScrollViewer x:Name="ItemsScrollViewer"
+                                  Margin="8,0,4,12"
+                                  Focusable="False"
+                                  Background="Transparent"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  PreviewMouseLeftButtonDown="OnItemsPreviewMouseLeftButtonDown"
+                                  PreviewMouseLeftButtonUp="OnItemsPreviewMouseLeftButtonUp"
+                                  PreviewMouseRightButtonUp="OnItemsPreviewMouseRightButtonUp"
+                                  PreviewMouseMove="OnItemsPreviewMouseMove">
+                        <StackPanel>
+                            <ItemsControl x:Name="ItemsView" ItemsSource="{Binding Items}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="ItemBorder"
+                                                Width="{Binding DataContext.ItemWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                Margin="2"
+                                                Padding="4,6,4,4"
+                                                CornerRadius="10"
+                                                Background="Transparent"
+                                                BorderBrush="Transparent"
+                                                BorderThickness="1"
+                                                ToolTip="{Binding DisplayName}">
+                                            <StackPanel>
+                                                <Grid HorizontalAlignment="Center">
+                                                    <!-- Soft light behind the icon while hovered -->
+                                                    <Ellipse x:Name="Halo"
+                                                             Opacity="0"
+                                                             IsHitTestVisible="False"
+                                                             RenderTransformOrigin="0.5,0.5">
+                                                        <Ellipse.Fill>
+                                                            <RadialGradientBrush>
+                                                                <GradientStop Color="#66FFFFFF" Offset="0" />
+                                                                <GradientStop Color="#1FFFFFFF" Offset="0.55" />
+                                                                <GradientStop Color="#00FFFFFF" Offset="1" />
+                                                            </RadialGradientBrush>
+                                                        </Ellipse.Fill>
+                                                        <Ellipse.RenderTransform>
+                                                            <ScaleTransform ScaleX="1.45" ScaleY="1.45" />
+                                                        </Ellipse.RenderTransform>
+                                                    </Ellipse>
+                                                    <Image x:Name="IconImage"
+                                                           Source="{Binding Icon}"
+                                                           Width="{Binding DataContext.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                           Height="{Binding DataContext.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                           RenderTransformOrigin="0.5,0.5"
+                                                           RenderOptions.BitmapScalingMode="HighQuality">
+                                                        <Image.RenderTransform>
+                                                            <ScaleTransform />
+                                                        </Image.RenderTransform>
+                                                    </Image>
+                                                </Grid>
+                                                <TextBlock Text="{Binding DisplayName}"
+                                                           Margin="0,4,0,0"
+                                                           MaxHeight="32"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource Glass.ForegroundBrush}"
+                                                           TextAlignment="Center"
+                                                           TextWrapping="Wrap"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <Trigger SourceName="ItemBorder" Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Glass.HoverBrush}" />
+                                                <Trigger.EnterActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="IconImage"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                             To="1.08" Duration="0:0:0.45" EasingFunction="{StaticResource HoverSpring}" />
+                                                            <DoubleAnimation Storyboard.TargetName="IconImage"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                             To="1.08" Duration="0:0:0.45" EasingFunction="{StaticResource HoverSpring}" />
+                                                            <DoubleAnimation Storyboard.TargetName="Halo"
+                                                                             Storyboard.TargetProperty="Opacity"
+                                                                             To="1" Duration="0:0:0.2" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.EnterActions>
+                                                <Trigger.ExitActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="IconImage"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                             To="1" Duration="0:0:0.45" EasingFunction="{StaticResource HoverSpring}" />
+                                                            <DoubleAnimation Storyboard.TargetName="IconImage"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                             To="1" Duration="0:0:0.45" EasingFunction="{StaticResource HoverSpring}" />
+                                                            <DoubleAnimation Storyboard.TargetName="Halo"
+                                                                             Storyboard.TargetProperty="Opacity"
+                                                                             To="0" Duration="0:0:0.25" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.ExitActions>
+                                            </Trigger>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Glass.SelectionBrush}" />
+                                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Glass.SelectionBorderBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock x:Name="HiddenItemsText"
+                                       Text="{Binding HiddenItemsMessage}"
+                                       Margin="0,6,0,0"
+                                       HorizontalAlignment="Center"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource Glass.SecondaryForegroundBrush}" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <TextBlock x:Name="PlaceholderText"
+                               Text="{Binding PlaceholderMessage}"
+                               Margin="20,0,20,24"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="{DynamicResource Glass.SecondaryForegroundBrush}"
+                               IsHitTestVisible="False" />
+                </Grid>
+            </Grid>
         </Border>
+
+        <!-- 1 px rim, brighter at the top left, drawn over the content -->
+        <Border CornerRadius="22"
+                BorderThickness="1"
+                BorderBrush="{DynamicResource Glass.RimBrush}"
+                IsHitTestVisible="False" />
+
+        <!-- Highlight shown while files are dragged over the fence -->
+        <Border CornerRadius="22"
+                BorderThickness="2"
+                BorderBrush="{DynamicResource Glass.ForegroundBrush}"
+                IsHitTestVisible="False">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Opacity" Value="0" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+                            <Setter Property="Opacity" Value="0.85" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+        </Border>
+
+        <!-- Invisible resize handles along the inner edge of the glass -->
+        <Grid x:Name="ResizeHandles"
+              MouseLeftButtonDown="OnResizeHandleMouseLeftButtonDown"
+              MouseMove="OnResizeHandleMouseMove"
+              MouseLeftButtonUp="OnResizeHandleMouseLeftButtonUp"
+              LostMouseCapture="OnResizeHandleLostMouseCapture">
+            <Border Tag="Left" Width="6" HorizontalAlignment="Left" Margin="0,18" Background="Transparent" Cursor="SizeWE" />
+            <Border Tag="Right" Width="6" HorizontalAlignment="Right" Margin="0,18" Background="Transparent" Cursor="SizeWE" />
+            <Border Tag="Top" Height="5" VerticalAlignment="Top" Margin="18,0" Background="Transparent" Cursor="SizeNS" />
+            <Border Tag="Bottom" Height="6" VerticalAlignment="Bottom" Margin="18,0" Background="Transparent" Cursor="SizeNS" />
+            <Border Tag="Left,Top" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" Cursor="SizeNWSE" />
+            <Border Tag="Right,Top" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Cursor="SizeNESW" />
+            <Border Tag="Left,Bottom" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Cursor="SizeNESW" />
+            <Border Tag="Right,Bottom" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Cursor="SizeNWSE" />
+        </Grid>
     </Grid>
 </Window>

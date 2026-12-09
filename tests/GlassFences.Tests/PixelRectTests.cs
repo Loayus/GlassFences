@@ -44,4 +44,28 @@ public sealed class PixelRectTests
 
         Assert.Equal(new PixelRect(0, 0, 800, 600), new PixelRect(-10, -10, 1000, 900).ClampInto(bounds));
     }
+
+    [Fact]
+    public void Intersect_ReturnsOverlap()
+    {
+        var overlap = new PixelRect(0, 0, 100, 100).Intersect(new PixelRect(60, -20, 100, 50));
+
+        Assert.Equal(new PixelRect(60, 0, 40, 30), overlap);
+    }
+
+    [Fact]
+    public void Intersect_WithoutOverlap_IsEmpty()
+    {
+        var overlap = new PixelRect(0, 0, 100, 100).Intersect(new PixelRect(100, 0, 50, 50));
+
+        Assert.True(overlap.IsEmpty);
+    }
+
+    [Fact]
+    public void Union_CoversBothRects()
+    {
+        var union = new PixelRect(0, 0, 1920, 1080).Union(new PixelRect(-1280, 200, 1280, 1024));
+
+        Assert.Equal(new PixelRect(-1280, 0, 3200, 1224), union);
+    }
 }

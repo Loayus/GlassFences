@@ -45,6 +45,10 @@ internal sealed class SingleInstanceService : IDisposable
             return false;
         }
 
+        // This process was just started by a user action, so it may pass its foreground right on:
+        // without it the primary instance could not focus, for example, the title editor of a new fence.
+        User32.AllowSetForegroundWindow(User32.AsfwAny);
+
         nint buffer = Marshal.StringToHGlobalUni(command);
         try
         {

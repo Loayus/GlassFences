@@ -41,6 +41,17 @@ public readonly record struct PixelRect(int X, int Y, int Width, int Height)
         return width > 0 && height > 0 ? width * height : 0;
     }
 
+    /// <summary>Returns the overlapping part of both rectangles, or an empty rectangle when they do not overlap.</summary>
+    public PixelRect Intersect(PixelRect other)
+    {
+        var intersection = FromEdges(Math.Max(X, other.X), Math.Max(Y, other.Y), Math.Min(Right, other.Right), Math.Min(Bottom, other.Bottom));
+        return intersection.IsEmpty ? default : intersection;
+    }
+
+    /// <summary>Returns the smallest rectangle that contains both rectangles.</summary>
+    public PixelRect Union(PixelRect other) =>
+        FromEdges(Math.Min(X, other.X), Math.Min(Y, other.Y), Math.Max(Right, other.Right), Math.Max(Bottom, other.Bottom));
+
     /// <summary>
     /// Returns a copy moved (and shrunk only if needed) so that it fits entirely inside <paramref name="bounds"/>.
     /// </summary>

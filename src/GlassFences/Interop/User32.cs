@@ -12,6 +12,25 @@ internal static class User32
     public const int WmSettingChange = 0x001A;
     public const int WmSysCommand = 0x0112;
     public const int WmDpiChanged = 0x02E0;
+    public const int WmNull = 0x0000;
+    public const int WmDrawItem = 0x002B;
+    public const int WmMeasureItem = 0x002C;
+    public const int WmInitMenuPopup = 0x0117;
+    public const int WmMenuChar = 0x0120;
+    public const int WmMoving = 0x0216;
+    public const int WmEnterSizeMove = 0x0231;
+    public const int WmExitSizeMove = 0x0232;
+
+    public const uint TpmRightButton = 0x0002;
+    public const uint TpmReturnCommand = 0x0100;
+
+    public const int VkShift = 0x10;
+    public const int VkControl = 0x11;
+    public const int VkMenu = 0x12;
+    public const int AsfwAny = -1;
+
+    public const int SwHide = 0;
+    public const int SwShowNoActivate = 4;
 
     public const int ScMinimize = 0xF020;
     public const int ScMaximize = 0xF030;
@@ -104,6 +123,45 @@ internal static class User32
 
     [DllImport("user32.dll")]
     public static extern uint GetDpiForWindow(nint hwnd);
+
+    [DllImport("user32.dll")]
+    public static extern nint CreatePopupMenu();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool DestroyMenu(nint menu);
+
+    [DllImport("user32.dll")]
+    public static extern int TrackPopupMenuEx(nint menu, uint flags, int x, int y, nint hwnd, nint parameters);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetForegroundWindow(nint hwnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool AllowSetForegroundWindow(int processId);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PostMessage(nint hwnd, int message, nint wParam, nint lParam);
+
+    [DllImport("user32.dll")]
+    public static extern short GetAsyncKeyState(int virtualKey);
+
+    [DllImport("user32.dll")]
+    public static extern nint WindowFromPoint(NativePoint point);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ShowWindow(nint hwnd, int command);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsWindowVisible(nint hwnd);
+
+    /// <summary>Returns true while the given virtual key is held down.</summary>
+    public static bool IsKeyDown(int virtualKey) => (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 
     /// <summary>Returns the window class name of <paramref name="hwnd"/>, or an empty string.</summary>
     public static string GetClassName(nint hwnd)

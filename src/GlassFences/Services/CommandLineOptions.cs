@@ -8,6 +8,9 @@ internal sealed record CommandLineOptions(string? ConfigDirectory, string? Comma
 {
     public const string NewFenceCommand = "new-fence";
 
+    /// <summary>Opens the settings window; also sent to the running instance when the executable is launched again.</summary>
+    public const string SettingsCommand = "settings";
+
     /// <summary>Parses the arguments; unknown arguments are ignored.</summary>
     public static CommandLineOptions Parse(IReadOnlyList<string> args)
     {
@@ -24,6 +27,9 @@ internal sealed record CommandLineOptions(string? ConfigDirectory, string? Comma
                     break;
                 case "--new-fence":
                     command = NewFenceCommand;
+                    break;
+                case "--settings":
+                    command = SettingsCommand;
                     break;
                 case "--startup":
                     isStartupLaunch = true;
