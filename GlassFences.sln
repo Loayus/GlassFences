@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{8B8D587D-8AF2-4BDD-A96D-3E2C8DB6D2BA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GlassFences", "src\GlassFences\GlassFences.csproj", "{58AE7524-67E6-45E6-94FB-80CCD9C96660}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{9775100F-4065-420A-9302-688C36122F81}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GlassFences.Tests", "tests\GlassFences.Tests\GlassFences.Tests.csproj", "{EAAAADEA-1969-4320-96E2-1231968ED3E2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{58AE7524-67E6-45E6-94FB-80CCD9C96660}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{58AE7524-67E6-45E6-94FB-80CCD9C96660}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{58AE7524-67E6-45E6-94FB-80CCD9C96660}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{58AE7524-67E6-45E6-94FB-80CCD9C96660}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EAAAADEA-1969-4320-96E2-1231968ED3E2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EAAAADEA-1969-4320-96E2-1231968ED3E2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EAAAADEA-1969-4320-96E2-1231968ED3E2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EAAAADEA-1969-4320-96E2-1231968ED3E2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{58AE7524-67E6-45E6-94FB-80CCD9C96660} = {8B8D587D-8AF2-4BDD-A96D-3E2C8DB6D2BA}
+		{EAAAADEA-1969-4320-96E2-1231968ED3E2} = {9775100F-4065-420A-9302-688C36122F81}
+	EndGlobalSection
+EndGlobal

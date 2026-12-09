@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>GlassFences</RootNamespace>
+    <AssemblyName>GlassFences</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>GlassFences</Product>
+    <Description>Organiseur de bureau pour Windows au style Liquid Glass</Description>
+    <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <!-- Single-file, self-contained publish: dotnet publish -c Release -r win-x64 -->
+  <PropertyGroup>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GlassFences.Tests" />
+    <!-- WPF projects drop System.IO from the implicit usings to avoid the clash with System.Windows.Shapes.Path -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+</Project>

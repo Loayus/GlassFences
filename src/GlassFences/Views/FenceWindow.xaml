@@ -1,0 +1,30 @@
+<Window x:Class="GlassFences.Views.FenceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="GlassFences"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        UseLayoutRounding="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Width="320" Height="240">
+    <Grid x:Name="ShadowMarginHost">
+        <Border x:Name="GlassBorder"
+                CornerRadius="22"
+                Background="#66FFFFFF"
+                BorderBrush="#66FFFFFF"
+                BorderThickness="1">
+            <TextBlock x:Name="TitleText"
+                       Margin="0,9,0,0"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Top"
+                       FontFamily="Segoe UI Variable Display, Segoe UI"
+                       FontWeight="SemiBold"
+                       FontSize="13"
+                       Foreground="White" />
+        </Border>
+    </Grid>
+</Window>
