@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using GlassFences.Models;
 using GlassFences.Services;
 
@@ -36,12 +37,14 @@ internal sealed class SettingsViewModel : ObservableObject
     /// <param name="defaultOpacity">Opacity used by the current theme, proposed when the opacity becomes manual.</param>
     /// <param name="isStartupDisabledByWindows">Tells whether the logon entry was turned off in the Task Manager.</param>
     /// <param name="onChanged">Called after each change with the group of settings to apply.</param>
+    /// <param name="createFence">Creates a new fence, from the button of the window.</param>
     public SettingsViewModel(
         AppSettings settings,
         Color accentColor,
         double defaultOpacity,
         Func<bool> isStartupDisabledByWindows,
-        Action<SettingsArea> onChanged)
+        Action<SettingsArea> onChanged,
+        Action createFence)
     {
         _settings = settings;
         _onChanged = onChanged;
@@ -50,7 +53,11 @@ internal sealed class SettingsViewModel : ObservableObject
         _opacityPercent = Math.Round((settings.GlassOpacity ?? defaultOpacity) * 100);
         Tints = TintOption.CreateOptions(accentColor, settings.GlassTint);
         IsStartupBlockedByWindows = settings.IsStartWithWindowsEnabled && isStartupDisabledByWindows();
+        CreateFenceCommand = new RelayCommand(createFence);
     }
+
+    /// <summary>Creates a new fence.</summary>
+    public IRelayCommand CreateFenceCommand { get; }
 
     public bool IsStartWithWindowsEnabled
     {

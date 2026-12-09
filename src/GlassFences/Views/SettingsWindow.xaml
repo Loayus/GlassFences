@@ -148,15 +148,32 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Margin="32,22,32,16" Orientation="Horizontal">
-            <Image x:Name="HeaderIcon" Width="32" Height="32" VerticalAlignment="Center" />
-            <TextBlock Margin="12,0,0,2"
-                       VerticalAlignment="Center"
-                       Text="Paramètres"
-                       FontFamily="{StaticResource Theme.DisplayFont}"
-                       FontSize="26"
-                       FontWeight="SemiBold" />
-        </StackPanel>
+        <DockPanel Margin="32,22,32,16">
+            <Button DockPanel.Dock="Right"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource Glass.PrimaryButtonStyle}"
+                    Command="{Binding CreateFenceCommand}"
+                    ToolTip="Ajoute une fence à côté de cette fenêtre"
+                    AutomationProperties.Name="Nouvelle fence">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Margin="0,1,8,0"
+                               VerticalAlignment="Center"
+                               Text="&#xE710;"
+                               FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                               FontSize="12" />
+                    <TextBlock VerticalAlignment="Center" Text="Nouvelle fence" />
+                </StackPanel>
+            </Button>
+            <StackPanel Orientation="Horizontal">
+                <Image x:Name="HeaderIcon" Width="32" Height="32" VerticalAlignment="Center" />
+                <TextBlock Margin="12,0,0,2"
+                           VerticalAlignment="Center"
+                           Text="Paramètres"
+                           FontFamily="{StaticResource Theme.DisplayFont}"
+                           FontSize="26"
+                           FontWeight="SemiBold" />
+            </StackPanel>
+        </DockPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel Margin="32,0,32,28">
