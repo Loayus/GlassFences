@@ -1,0 +1,70 @@
+# Builds the portable executable on every push to main and publishes it as the latest GitHub release,
+# so that https://github.com/Loayus/GlassFences/releases/latest/download/GlassFences.exe always serves the
+# current version of main.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    # Documentation changes do not change the executable.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Releases are created one after the other, in the order of the pushes.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Install .NET 8
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      # A failing test stops the workflow: a broken executable is never published.
+      - name: Run the tests
+        run: dotnet test GlassFences.sln --configuration Release
+
+      - name: Compute the version
+        id: version
+        shell: pwsh
+        run: |
+          # Major and minor come from the project file, the patch is the build number.
+          $project = [xml](Get-Content src/GlassFences/GlassFences.csproj)
+          $base = [version]($project.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1)
+          "number=$($base.Major).$($base.Minor).$env:GITHUB_RUN_NUMBER" >> $env:GITHUB_OUTPUT
+
+      # Uncompressed on purpose: a compressed single file starts noticeably slower, and the fences must appear
+      # quickly after logon.
+      - name: Publish the executable
+        run: >-
+          dotnet publish src/GlassFences/GlassFences.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained
+          -p:PublishSingleFile=true
+          -p:Version=${{ steps.version.outputs.number }}
+          --output publish
+
+      - name: Create the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.number }}
+        run: |
+          gh release create "v$env:VERSION" publish/GlassFences.exe `
+            --target $env:GITHUB_SHA `
+            --title "GlassFences $env:VERSION" `
+            --generate-notes `
+            --latest
